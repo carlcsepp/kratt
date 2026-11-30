@@ -20,7 +20,7 @@ func _ready() -> void:
 	await test_visit_seen()
 	await test_disguise()
 	await test_far_job_and_answers()
-	await test_dusk_and_rent()
+	await test_evening_and_rent()
 	await test_market()
 	await test_ladder()
 	await test_other_scenes()
@@ -144,8 +144,11 @@ func test_fuse_and_rampages() -> void:
 	run_for(day, Balance.FUSE_MAX + 2.0)
 	check(Run.rampages == 0 and is_equal_approx(day.fuse, Balance.FUSE_MAX) and not day.kratt.burning,
 		"the fuse waits for the day's first order")
+	check(day.elapsed == 0.0, "so does the day clock")
 	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
-	run_for(day, Balance.TRAVEL_SAME_MAP + Balance.JOBS["straws"]["time"] + 0.2)
+	run_for(day, 1.0)
+	check(is_equal_approx(day.elapsed, 1.0), "the clock starts with the first card")
+	run_for(day, Balance.TRAVEL_SAME_MAP + Balance.JOBS["straws"]["time"] - 0.8)
 	check(day.current.is_empty() and Run.skill["straws"] == 1, "the first job is done")
 	run_for(day, Balance.FUSE_MAX - 1.0)
 	check(Run.rampages == 0 and day.fuse < 1.5 and day.kratt.burning, "after that the fuse burns while the kratt is idle")
@@ -170,6 +173,9 @@ func test_visit_seen() -> void:
 	print("the pastor sees the kratt")
 	var day := new_day(4)
 	day.visit_time = 6.0
+	run_for(day, 20.0)
+	check(day.visit_state != "here" and not day.pastor.visible and day.elapsed == 0.0,
+		"the pastor's visit waits for the day's first card too")
 	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
 	run_for(day, 5.0)
 	check(day.visit_state == "coming", "a warning before the pastor arrives")
@@ -280,20 +286,20 @@ func test_far_job_and_answers() -> void:
 	await done(day)
 
 
-func test_dusk_and_rent() -> void:
-	print("dusk and rent")
+func test_evening_and_rent() -> void:
+	print("evening and rent")
 	var day := new_day(7)
 	day.visit_time = 9999.0
 	run_for(day, Balance.DAY_LENGTH - 0.2, true)
-	check(day.running, "a busy kratt makes it to dusk")
+	check(day.running, "a busy kratt makes it to the evening")
 	day.orders.clear()
 	day.current = {}
 	Run.coins = Run.rent_today() + 5
 	Run.suspicion = 2
 	day.day_suspicion = 0
 	run_for(day, 0.5)
-	check(not day.running and day.dusk_panel.visible, "the day ends at dusk")
-	check(Run.coins == 5, "the rent is paid at dusk")
+	check(not day.running and day.evening_panel.visible, "the day ends in the evening")
+	check(Run.coins == 5, "the rent is paid in the evening")
 	check(Run.suspicion == 2 - Balance.SUSPICION_DECAY, "after a quiet day the village forgets some suspicion")
 	await done(day)
 
@@ -302,6 +308,7 @@ func test_dusk_and_rent() -> void:
 	Run.coins = 999
 	Run.suspicion = 1
 	day.add_suspicion(1, "")
+	day.day_started = true
 	day.elapsed = Balance.DAY_LENGTH - 0.01
 	run_for(day, 0.1)
 	check(not day.running and Run.suspicion == 2, "after a day with new suspicion nothing is forgotten")
@@ -312,6 +319,7 @@ func test_dusk_and_rent() -> void:
 	Run.day = Balance.DAYS
 	Run.coins = 999
 	Run.suspicion = 2
+	day.day_started = true
 	day.elapsed = Balance.DAY_LENGTH - 0.01
 	run_for(day, 0.1)
 	check(not day.running and Run.suspicion == 2, "suspicion doesn't fade before the ladder night")
@@ -319,6 +327,7 @@ func test_dusk_and_rent() -> void:
 
 	day = new_day(8)
 	Run.coins = 0
+	day.day_started = true
 	day.elapsed = Balance.DAY_LENGTH - 0.01
 	run_for(day, 0.1)
 	check(Run.ended and not Run.won and Run.end_title == "Thrown off the farm", "no rent money ends the run")
@@ -339,12 +348,35 @@ func test_market() -> void:
 	market.buy_card(0)
 	check(Run.deck.size() == deck_before + 1, "each offer can only be bought once")
 	var coins: int = Run.coins
-	market.burn_card("straws")
-	check(Run.deck.size() == deck_before and Run.coins == coins - Balance.BURN_PRICE, "burning removes a card for a price")
+	Run.skill["straws"] = 4
+	market.forget_job("straws", false)
+	check(Run.skill["straws"] == 3 and Run.coins == coins - Balance.FORGET_LEVEL_PRICE,
+		"the kratt can forget one level of a job for a price")
+	market.forget_job("straws", true)
+	check(Run.skill["straws"] == 0 and is_equal_approx(Run.job_time("straws"), Balance.JOBS["straws"]["time"])
+		and Run.coins == coins - Balance.FORGET_LEVEL_PRICE - Balance.FORGET_ALL_PRICE,
+		"or forget it completely, back to the base time")
+	coins = Run.coins
+	market.forget_job("straws", false)
+	market.forget_job("straws", true)
+	check(Run.skill["straws"] == 0 and Run.coins == coins, "a job it hasn't learned can't be forgotten")
 	if market.charm_offers.size() > 0:
 		var id: String = market.charm_offers[0]["id"]
+		if id == "temporary":
+			Run.suspicion = 1
 		market.buy_charm(0)
-		check(Run.has_charm(id), "a charm can be bought")
+		check(Run.has_charm(id) or id == "temporary", "a charm can be bought")
+	# the Temporary charm lowers suspicion once and isn't kept
+	Run.coins = 30
+	Run.suspicion = 3
+	market.charm_offers = [{"id": "temporary", "sold": false}]
+	market.buy_charm(0)
+	check(Run.suspicion == 3 - Balance.TEMPORARY_SUSPICION and not Run.has_charm("temporary")
+		and Run.coins == 30 - Balance.CHARM_PRICE, "the Temporary charm lowers suspicion and is used up")
+	Run.suspicion = 0
+	market.charm_offers = [{"id": "temporary", "sold": false}]
+	market.buy_charm(0)
+	check(Run.coins == 30 - Balance.CHARM_PRICE, "it can't be bought with no suspicion to lower")
 	await done(market)
 
 

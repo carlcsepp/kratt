@@ -1,5 +1,5 @@
 extends Control
-## The day timeline in the top bar: dawn to dusk, a marker for now and one for the visitor.
+## The day timeline in the top bar: morning to evening, a marker for now and one for the visitor.
 
 const PAPER := Color(0.88, 0.8, 0.66)      # bone
 const ORANGE := Color(0.88, 0.42, 0.1)     # ember
@@ -24,9 +24,9 @@ func _draw() -> void:
 		draw_line(Vector2(x, y - 5), Vector2(x, y + 5), PAPER, 2.0)
 	# hide the end labels when the visitor's label would sit on top of them
 	if visit_at < 0.0 or visit_at > 0.2:
-		draw_string(font, Vector2(0, y + 23), "dawn", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
+		draw_string(font, Vector2(0, y + 23), "morning", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
 	if visit_at < 0.0 or visit_at < 0.75:
-		draw_string(font, Vector2(w - 90, y + 23), "dusk: rent", HORIZONTAL_ALIGNMENT_RIGHT, 90, 14, PAPER)
+		draw_string(font, Vector2(w - 120, y + 23), "evening: rent", HORIZONTAL_ALIGNMENT_RIGHT, 120, 14, PAPER)
 	if visit_at >= 0.0:
 		var vx := w * visit_at
 		draw_circle(Vector2(vx, y), 7.0, ORANGE)

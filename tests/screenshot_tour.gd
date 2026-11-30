@@ -30,7 +30,7 @@ func _ready() -> void:
 	day.play_card(card_for(day, "mend"), day.spots["workbench"])
 	for i in 50:
 		day.step(0.1)
-	day.show_banner("Day %d of %d. Rent at dusk: %d coins. Keep the kratt busy!" % [Run.day, Balance.DAYS, Run.rent_today()])
+	day.show_banner("Day %d of %d. Rent in the evening: %d coins. Keep the kratt busy!" % [Run.day, Balance.DAYS, Run.rent_today()])
 	await shot("2_barn")
 
 	day.visit_time = day.elapsed + 3.0
@@ -43,7 +43,7 @@ func _ready() -> void:
 	for i in 25:
 		day.step(0.1)
 	day.toggle_disguise()
-	# staged numbers so the dusk panel reads like a played day
+	# staged numbers so the evening panel reads like a played day
 	Run.coins = 38
 	Run.bread = 3
 	Run.suspicion = 2
@@ -54,7 +54,7 @@ func _ready() -> void:
 	day.orders.clear()
 	day.current = {}
 	day.step(0.1)
-	await shot("4_dusk")
+	await shot("4_evening")
 	day.queue_free()
 
 	var market = load("res://scenes/market.tscn").instantiate()

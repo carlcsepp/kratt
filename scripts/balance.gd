@@ -5,10 +5,10 @@ extends RefCounted
 
 # --- The run ---
 const DAYS := 4                    # days before the ladder night
-const DAY_LENGTH := 120.0          # seconds from dawn to dusk
+const DAY_LENGTH := 120.0          # seconds from morning to evening (the clock starts with the first order)
 const START_COINS := 0
 const START_BREAD := 2
-const RENT := [25, 35, 48, 60]     # coins due at dusk on day 1, 2, 3, 4
+const RENT := [25, 35, 48, 60]     # coins due in the evening on day 1, 2, 3, 4
 const LADDER_BREAD := 12           # loaves the bread ladder needs on the last night
 const SUSPICION_DECAY := 1         # the village forgets a little overnight, but only after a quiet day
 
@@ -30,7 +30,7 @@ const SUSPICION_WATCHFUL := 3      # from this much suspicion the pastor comes b
 
 # --- The pastor's visits (once a day, twice once suspicion reaches SUSPICION_WATCHFUL) ---
 # While he is at the farm he keeps watching: the kratt must stay out of sight until he leaves.
-const VISIT_TIMES := [60.0, 40.0, 75.0, 50.0]   # seconds after dawn, per day
+const VISIT_TIMES := [60.0, 40.0, 75.0, 50.0]   # seconds into the day, per day
 const SECOND_VISIT_TIMES := [100.0, 92.0, 104.0, 96.0]   # his second look, when he's suspicious
 const VISIT_WARNING := 12.0        # warning banner this many seconds before he arrives
 const VISIT_PATIENCE := 15.0       # seconds he waits for an answer
@@ -42,8 +42,10 @@ const EXCUSE_LEAVE := 1.0
 const MARKET_OFFERS := 3           # task cards for sale each night
 const CHARM_OFFERS := 2            # charms for sale each night
 const CHARM_PRICE := 6
-const BURN_PRICE := 2              # coins to remove one card from the deck
+const FORGET_LEVEL_PRICE := 1      # coins to make the kratt forget one level of a job (it gets slower again)
+const FORGET_ALL_PRICE := 3        # coins to make it forget a job completely (back to the base time)
 const ROWAN_BURN := 0.7            # fuse burn speed with the Rowan Twig charm
+const TEMPORARY_SUSPICION := 2     # suspicion the Temporary charm takes away (used up when bought)
 
 # --- Work spots ("map" is the screen the spot is on) ---
 const SPOTS := {
@@ -73,13 +75,15 @@ const JOBS := {
 
 const START_DECK := ["thresh", "thresh", "thresh", "chop", "chop", "water", "water", "mend", "mend", "bake", "bake", "straws", "mow", "forest_wood", "steal"]
 
-# --- Folk charms (bought at the night market, kept for the rest of the run) ---
+# --- Folk charms (bought at the night market, kept for the rest of the run,
+# except "one_use" charms, which work once when bought and can turn up again) ---
 const CHARMS := {
 	"rowan": {"name": "Rowan Twig", "text": "The idle fuse burns 30% slower."},
 	"salt": {"name": "Salt Line", "text": "Once a day, a visitor doesn't notice the kratt."},
 	"nail": {"name": "Iron Nail", "text": "Rampages don't burn your cards."},
 	"horseshoe": {"name": "Horseshoe", "text": "+1 coin for every finished job."},
 	"crust": {"name": "Blessed Crust", "text": "The bread ladder needs 2 fewer loaves."},
+	"temporary": {"name": "Temporary", "text": "Lowers suspicion by 2 right away. Used up when bought.", "one_use": true},
 }
 
 

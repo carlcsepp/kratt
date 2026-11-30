@@ -1,7 +1,9 @@
 extends Control
-## The night market between days: buy task cards and folk charms, burn cards you don't want.
-## The deck never runs out (played cards are shuffled back in), so buying and burning cards
-## decides which jobs turn up in your hand.
+## The night market between days: buy task cards and folk charms, and make the kratt forget
+## jobs it has learned (one level, or back to the base time), so they keep it busy longer.
+## Most charms last the rest of the run; one-use charms (Temporary) work once when bought.
+## The deck never runs out (played cards are shuffled back in), so the cards you buy
+## decide which jobs turn up in your hand.
 
 const Balance = preload("res://scripts/balance.gd")
 
@@ -72,7 +74,7 @@ func rebuild() -> void:
 			button.disabled = true
 		else:
 			button.text = "Buy (%d)" % Balance.CHARM_PRICE
-			button.disabled = Run.coins < Balance.CHARM_PRICE
+			button.disabled = Run.coins < Balance.CHARM_PRICE or (id == "temporary" and Run.suspicion == 0)
 			button.pressed.connect(buy_charm.bind(i))
 	var names := PackedStringArray()
 	for id in Run.charms:
@@ -85,16 +87,29 @@ func rebuild() -> void:
 	for job in Balance.JOBS:
 		if not counts.has(job):
 			continue
-		var button := _row(deck_box, "%s x%d   (kratt skill %d, %.1f s)" % [
-			Balance.JOBS[job]["title"], counts[job], Run.skill.get(job, 0), Run.job_time(job)])
-		button.text = "Burn one (%d)" % Balance.BURN_PRICE
-		button.disabled = Run.coins < Balance.BURN_PRICE or Run.deck.size() <= 1
-		button.pressed.connect(burn_card.bind(job))
-	deck_info.text = "Your deck: %d cards. It never runs out: played cards are shuffled back in, so the mix decides which jobs you draw." % Run.deck.size()
+		var level: int = Run.skill.get(job, 0)
+		var text := "%s x%d   skill %d, %.1f s" % [Balance.JOBS[job]["title"], counts[job], level, Run.job_time(job)]
+		if level > 0:
+			text += " (base %.0f s)" % Balance.JOBS[job]["time"]
+		var buttons := _row_buttons(deck_box, text, 2, 90)
+		buttons[0].text = "-1 level (%d)" % Balance.FORGET_LEVEL_PRICE
+		buttons[0].tooltip_text = "The kratt forgets one level of %s, so it takes a little longer again." % Balance.JOBS[job]["title"]
+		buttons[0].disabled = level == 0 or Run.coins < Balance.FORGET_LEVEL_PRICE
+		buttons[0].pressed.connect(forget_job.bind(job, false))
+		buttons[1].text = "Reset (%d)" % Balance.FORGET_ALL_PRICE
+		buttons[1].tooltip_text = "The kratt forgets %s completely: back to the base time." % Balance.JOBS[job]["title"]
+		buttons[1].disabled = level == 0 or Run.coins < Balance.FORGET_ALL_PRICE
+		buttons[1].pressed.connect(forget_job.bind(job, true))
+	deck_info.text = "Your deck: %d cards, endless (played cards are shuffled back in). A job the kratt rushes through leaves it idle sooner." % Run.deck.size()
 
 
 ## Adds a row with a text label and a button to a container and returns the button.
 func _row(box: Container, text: String) -> Button:
+	return _row_buttons(box, text, 1, 130)[0]
+
+
+## Adds a row with a text label and `count` buttons to a container and returns the buttons.
+func _row_buttons(box: Container, text: String, count: int, button_width: int) -> Array[Button]:
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var label := Label.new()
@@ -103,11 +118,16 @@ func _row(box: Container, text: String) -> Button:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", 17)
 	row.add_child(label)
-	var button := Button.new()
-	button.custom_minimum_size = Vector2(130, 0)
-	row.add_child(button)
+	var buttons: Array[Button] = []
+	for i in count:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(button_width, 0)
+		if count > 1:
+			button.add_theme_font_size_override("font_size", 16)
+		row.add_child(button)
+		buttons.append(button)
 	box.add_child(row)
-	return button
+	return buttons
 
 
 func buy_card(index: int) -> void:
@@ -126,19 +146,35 @@ func buy_charm(index: int) -> void:
 	var id: String = charm_offers[index]["id"]
 	if charm_offers[index]["sold"] or Run.coins < Balance.CHARM_PRICE:
 		return
+	if id == "temporary" and Run.suspicion == 0:
+		return
 	Run.coins -= Balance.CHARM_PRICE
-	Run.charms.append(id)
 	charm_offers[index]["sold"] = true
-	message_label.text = "You hang the %s over the barn door." % Balance.CHARMS[id]["name"]
+	if Balance.CHARMS[id].get("one_use", false):
+		var before := Run.suspicion
+		Run.suspicion = maxi(0, Run.suspicion - Balance.TEMPORARY_SUSPICION)
+		message_label.text = "You burn the Temporary charm at the crossroads. The village forgets a little (suspicion -%d)." % (before - Run.suspicion)
+	else:
+		Run.charms.append(id)
+		message_label.text = "You hang the %s over the barn door." % Balance.CHARMS[id]["name"]
 	rebuild()
 
 
-func burn_card(job: String) -> void:
-	if Run.coins < Balance.BURN_PRICE or not Run.deck.has(job) or Run.deck.size() <= 1:
+## Makes the kratt forget a job it has learned: one level, or all of it (back to the base time).
+func forget_job(job: String, all: bool) -> void:
+	var level: int = Run.skill.get(job, 0)
+	var price: int = Balance.FORGET_ALL_PRICE if all else Balance.FORGET_LEVEL_PRICE
+	if level == 0 or Run.coins < price:
 		return
-	Run.coins -= Balance.BURN_PRICE
-	Run.deck.erase(job)
-	message_label.text = "You burned one %s card." % Balance.JOBS[job]["title"]
+	var before := Run.job_time(job)
+	Run.coins -= price
+	Run.skill[job] = 0 if all else level - 1
+	var title: String = Balance.JOBS[job]["title"]
+	if all:
+		message_label.text = "The kratt forgets %s completely. It takes %.1f s again." % [title, Run.job_time(job)]
+	else:
+		message_label.text = "The kratt forgets a little of %s: skill %d, %.1f s instead of %.1f s." % [
+			title, Run.skill[job], Run.job_time(job), before]
 	rebuild()
 
 

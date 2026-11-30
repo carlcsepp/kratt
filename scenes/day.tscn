@@ -401,7 +401,7 @@ offset_bottom = 54.0
 theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_font_sizes/font_size = 16
 text = "Coins 0
-rent 20 at dusk"
+rent 20 tonight"
 
 [node name="Bread" type="Label" parent="TopBar" unique_id=2046678203]
 layout_mode = 0
@@ -733,7 +733,7 @@ autowrap_mode = 3
 theme = ExtResource("7_folk")
 theme_type_variation = &"ParchmentStrip"
 
-[node name="Dusk" type="Panel" parent="." unique_id=423097354]
+[node name="Evening" type="Panel" parent="." unique_id=423097354]
 visible = false
 layout_mode = 0
 offset_left = 340.0
@@ -742,17 +742,17 @@ offset_right = 940.0
 offset_bottom = 470.0
 theme = ExtResource("7_folk")
 
-[node name="DuskTitle" type="Label" parent="Dusk" unique_id=2001329397]
+[node name="EveningTitle" type="Label" parent="Evening" unique_id=2001329397]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 22.0
 offset_right = 580.0
 offset_bottom = 66.0
 theme_override_font_sizes/font_size = 38
-text = "Dusk"
+text = "Evening"
 horizontal_alignment = 1
 
-[node name="Text" type="Label" parent="Dusk" unique_id=996397880]
+[node name="Text" type="Label" parent="Evening" unique_id=996397880]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 74.0
@@ -761,7 +761,7 @@ offset_bottom = 250.0
 theme_override_font_sizes/font_size = 18
 autowrap_mode = 3
 
-[node name="Continue" type="Button" parent="Dusk" unique_id=654004876]
+[node name="Continue" type="Button" parent="Evening" unique_id=654004876]
 layout_mode = 0
 offset_left = 150.0
 offset_top = 262.0

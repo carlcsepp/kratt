@@ -4,7 +4,7 @@ extends Control
 ## them on its own and gets faster at jobs it repeats. Once it has had its first order of the day,
 ## its idle fuse burns whenever it has nothing to do, and when the fuse runs out it goes on a
 ## rampage. The deck never runs out: played cards are shuffled back in when the draw pile is empty.
-## Keep the kratt out of the pastor's sight while he visits, and pay the rent at dusk.
+## Keep the kratt out of the pastor's sight while he visits, and pay the rent in the evening.
 
 const Balance = preload("res://scripts/balance.gd")
 const CardScene = preload("res://scenes/card.tscn")
@@ -40,9 +40,9 @@ const ORANGE := Color(0.91, 0.35, 0.05)
 @onready var option_buttons: Array = [$Dialogue/Options/Bribe, $Dialogue/Options/Sermon, $Dialogue/Options/Excuse]
 @onready var patience_bar: ProgressBar = $Dialogue/Patience
 @onready var banner: Label = $Banner
-@onready var dusk_panel: Control = $Dusk
-@onready var dusk_text: Label = $Dusk/Text
-@onready var dusk_button: Button = $Dusk/Continue
+@onready var evening_panel: Control = $Evening
+@onready var evening_text: Label = $Evening/Text
+@onready var evening_button: Button = $Evening/Continue
 
 var spots := {}                  # spot id -> work spot node
 var draw_pile: Array[String] = []
@@ -53,7 +53,7 @@ var current := {}                # order being done: {"job", "spot", "phase", "t
 var elapsed := 0.0
 var running := false
 var fuse := Balance.FUSE_MAX
-var fuse_armed := false          # the fuse only starts burning after the day's first order
+var day_started := false         # the clock and the idle fuse only start with the day's first order
 var disguised := false
 var kratt_map := "barn"
 var kratt_feet := Vector2.ZERO
@@ -92,7 +92,7 @@ func _ready() -> void:
 	disguise_button.pressed.connect(toggle_disguise)
 	for i in option_buttons.size():
 		option_buttons[i].pressed.connect(choose_option.bind(i))
-	dusk_button.pressed.connect(_on_dusk_continue)
+	evening_button.pressed.connect(_on_evening_continue)
 	start_day()
 
 
@@ -100,7 +100,7 @@ func start_day() -> void:
 	elapsed = 0.0
 	running = true
 	fuse = Balance.FUSE_MAX
-	fuse_armed = false
+	day_started = false
 	orders.clear()
 	current = {}
 	walk = {}
@@ -117,7 +117,7 @@ func start_day() -> void:
 	seen_this_visit = false
 	pastor.visible = false
 	dialogue.visible = false
-	dusk_panel.visible = false
+	evening_panel.visible = false
 	hand_box.visible = true
 	for id in spots:
 		spots[id].set_smashed(false)
@@ -133,7 +133,7 @@ func start_day() -> void:
 	place_kratt("barn", spots["threshing_floor"].work_point())
 	kratt_spot = ""
 	show_map("barn")
-	show_banner("Day %d of %d. Rent at dusk: %d coins. The idle fuse starts with the first order." % [Run.day, Balance.DAYS, Run.rent_today()])
+	show_banner("Day %d of %d. Rent in the evening: %d coins. The day starts with your first order." % [Run.day, Balance.DAYS, Run.rent_today()])
 	update_ui()
 
 
@@ -149,7 +149,8 @@ func step(delta: float) -> void:
 			banner.visible = false
 	if not running:
 		return
-	elapsed += delta
+	if day_started:
+		elapsed += delta
 	update_walk(delta)
 	update_orders(delta)
 	update_fuse(delta)
@@ -219,7 +220,7 @@ func play_card(card: Variant, spot: Variant) -> bool:
 	orders.append({"job": card.job, "spot": spot.spot_id})
 	played.append(card.job)
 	discard.append(card.job)
-	fuse_armed = true
+	day_started = true
 	hand_box.remove_child(card)
 	card.queue_free()
 	draw_card()
@@ -384,7 +385,7 @@ func toggle_disguise() -> void:
 # ---------------- idle fuse and rampage ----------------
 
 func update_fuse(delta: float) -> void:
-	if not fuse_armed:
+	if not day_started:
 		return
 	if is_working():
 		fuse = minf(Balance.FUSE_MAX, fuse + Balance.FUSE_REFILL * delta)
@@ -574,7 +575,7 @@ func pastor_leaves() -> void:
 	show_banner("The pastor has gone. Back to work!")
 
 
-# ---------------- dusk ----------------
+# ---------------- evening ----------------
 
 func end_day() -> void:
 	running = false
@@ -584,7 +585,7 @@ func end_day() -> void:
 	var rent := Run.rent_today()
 	if Run.coins < rent:
 		Run.finish(false, "Thrown off the farm",
-			"At dusk on day %d you had %d coins, but the rent was %d. The manor lord took the farm." % [Run.day, Run.coins, rent])
+			"In the evening of day %d you had %d coins, but the rent was %d. The manor lord took the farm." % [Run.day, Run.coins, rent])
 		return
 	Run.coins -= rent
 	# the village only forgets after a quiet day
@@ -598,18 +599,18 @@ func end_day() -> void:
 				note = " (a quiet day: %d forgotten overnight)" % forgotten
 		else:
 			note = " (the village is still talking about today)"
-	dusk_text.text = "Jobs finished today: %d.  Coins earned: %d.  Bread baked: %d.\n\nRent paid: %d coins. You have %d coins and %d bread left.\nSuspicion %d of %d%s, rampages %d of %d." % [
+	evening_text.text = "Jobs finished today: %d.  Coins earned: %d.  Bread baked: %d.\n\nRent paid: %d coins. You have %d coins and %d bread left.\nSuspicion %d of %d%s, rampages %d of %d." % [
 		day_jobs, day_coins, day_bread, rent, Run.coins, Run.bread,
 		Run.suspicion, Balance.SUSPICION_LIMIT, note,
 		Run.rampages, Balance.RAMPAGE_LIMIT]
-	dusk_button.text = "Go to the night market" if Run.day < Balance.DAYS else "Face the last night"
-	dusk_panel.visible = true
+	evening_button.text = "Go to the night market" if Run.day < Balance.DAYS else "Face the last night"
+	evening_panel.visible = true
 	banner.visible = false
 	banner_time = 0.0
 	update_ui()
 
 
-func _on_dusk_continue() -> void:
+func _on_evening_continue() -> void:
 	if Run.day < Balance.DAYS:
 		get_tree().change_scene_to_file("res://scenes/market.tscn")
 	else:
@@ -652,7 +653,7 @@ func update_ui() -> void:
 	var left := maxf(0.0, Balance.DAY_LENGTH - elapsed)
 	day_label.text = "Day %d of %d" % [Run.day, Balance.DAYS]
 	clock_label.text = "%d:%02d left today" % [floori(left / 60.0), floori(left) % 60]
-	coins_label.text = "Coins %d\nrent %d at dusk" % [Run.coins, Run.rent_today()]
+	coins_label.text = "Coins %d\nrent %d tonight" % [Run.coins, Run.rent_today()]
 	bread_label.text = "Bread %d" % Run.bread
 	suspicion_label.text = "Suspicion %d/%d" % [Run.suspicion, Balance.SUSPICION_LIMIT]
 	rampage_label.text = "Rampages %d/%d" % [Run.rampages, Balance.RAMPAGE_LIMIT]
@@ -687,7 +688,7 @@ func update_ui() -> void:
 	# kratt status, figure and fuse (nothing is shown above the kratt itself)
 	if disguised:
 		status_label.text = "Disguised as a scarecrow. Not working!"
-	elif current.is_empty() and not fuse_armed:
+	elif current.is_empty() and not day_started:
 		status_label.text = "Waiting for its first order. The fuse starts then."
 	elif current.is_empty():
 		status_label.text = "Idle! Give it an order."
@@ -700,13 +701,13 @@ func update_ui() -> void:
 			status_label.text = "Away: %s (%.0f s)" % [job_title, current["dur"] - current["work_t"]]
 		else:
 			status_label.text = "%s at the %s" % [job_title, spot_name.to_lower()]
-	kratt.burning = fuse_armed and not is_working()
+	kratt.burning = day_started and not is_working()
 	kratt.heat = 1.0 - fuse / Balance.FUSE_MAX
 	kratt.working = is_working() and current["phase"] == "work"
 	fuse_bar.max_value = Balance.FUSE_MAX
 	fuse_bar.value = fuse
 	fuse_label.text = "%d s" % ceili(fuse)
-	var burning_now := fuse_armed and not is_working()
+	var burning_now := day_started and not is_working()
 	if burning_now != fuse_burning_style:
 		fuse_burning_style = burning_now
 		var fill := StyleBoxFlat.new()

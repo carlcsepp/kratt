@@ -96,7 +96,7 @@ offset_top = 112.0
 offset_right = 1224.0
 offset_bottom = 140.0
 theme_override_font_sizes/font_size = 21
-text = "Buy a folk charm (it works for the rest of the run)"
+text = "Buy a folk charm (most work for the rest of the run)"
 
 [node name="Charms" type="VBoxContainer" parent="."]
 layout_mode = 0
@@ -132,7 +132,7 @@ offset_top = 374.0
 offset_right = 1216.0
 offset_bottom = 402.0
 theme_override_font_sizes/font_size = 21
-text = "Your deck (it never runs out; burn the jobs you'd rather not draw)"
+text = "Make the kratt forget a job (it gets slower again: one level, or back to base time)"
 
 [node name="DeckInfo" type="Label" parent="."]
 layout_mode = 0

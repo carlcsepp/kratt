@@ -145,5 +145,8 @@ func bot_market(market: Node) -> void:
 			if wanted and Run.coins >= Balance.JOBS[job]["price"]:
 				market.buy_card(i)
 	for i in market.charm_offers.size():
-		if Run.coins >= Balance.CHARM_PRICE and market.charm_offers[i]["id"] in ["rowan", "nail", "horseshoe", "salt"]:
+		var id: String = market.charm_offers[i]["id"]
+		if id == "temporary" and Run.suspicion < 2:
+			continue
+		if Run.coins >= Balance.CHARM_PRICE and id in ["rowan", "nail", "horseshoe", "salt", "temporary"]:
 			market.buy_charm(i)
