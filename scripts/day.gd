@@ -621,6 +621,7 @@ func update_ui() -> void:
 			tag = "%.1f s" % maxf(0.0, current["dur"] - current["work_t"])
 	kratt.set_tag(tag)
 	kratt.burning = not is_working()
+	kratt.heat = 1.0 - fuse / Balance.FUSE_MAX
 	kratt.working = is_working() and current["phase"] == "work"
 	kratt.progress = current["work_t"] / current["dur"] if kratt.working else -1.0
 	fuse_bar.max_value = Balance.FUSE_MAX

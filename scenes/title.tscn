@@ -1,6 +1,61 @@
 [gd_scene format=3 uid="uid://d0y2kvf6pbn8"]
 
 [ext_resource type="Script" uid="uid://c2ges4ywvs7yp" path="res://scripts/title.gd" id="1_title"]
+[ext_resource type="Texture2D" uid="uid://dk1gd4cbr6dvr" path="res://art/title/kratt_title.png" id="4_logo"]
+[ext_resource type="Texture2D" uid="uid://m4ftfdl15bvk" path="res://art/title/play_button.png" id="5_play"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_p6dhs"]
+load_path = "res://.godot/imported/kratt_figure.png-a58b10d7be387e6f87db88fa502682b9.ctex"
+
+[sub_resource type="StyleBoxEmpty" id="none"]
+
+[sub_resource type="StyleBoxFlat" id="how_to_panel"]
+content_margin_left = 32.0
+content_margin_top = 26.0
+content_margin_right = 32.0
+content_margin_bottom = 24.0
+bg_color = Color(0.06, 0.05, 0.045, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.47, 0.39, 1)
+
+[sub_resource type="StyleBoxFlat" id="dark_button"]
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 4.0
+bg_color = Color(0.06, 0.05, 0.045, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.47, 0.39, 1)
+
+[sub_resource type="StyleBoxFlat" id="dark_button_pressed"]
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 4.0
+bg_color = Color(0.86, 0.79, 0.69, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.79, 0.69, 1)
+
+[sub_resource type="StyleBoxFlat" id="dark_button_hover"]
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16, 0.13, 0.11, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.79, 0.69, 1)
 
 [node name="Title" type="Control" unique_id=2028181103]
 layout_mode = 3
@@ -19,42 +74,112 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.945, 0.925, 0.875, 1)
+color = Color(0.19, 0.17, 0.15, 1)
 
-[node name="Logo" type="Label" parent="." unique_id=1678907047]
-layout_mode = 0
-offset_top = 60.0
-offset_right = 1280.0
-offset_bottom = 160.0
-theme_override_font_sizes/font_size = 84
-text = "KRATT"
-horizontal_alignment = 1
+[node name="Art" type="Control" parent="." unique_id=1966161667]
+anchors_preset = 0
+offset_top = -30.0
+offset_right = 1604.0
+offset_bottom = 951.0
+scale = Vector2(0.798005, 0.798005)
+mouse_filter = 2
 
-[node name="Pitch" type="Label" parent="." unique_id=2000687654]
+[node name="Kratt" type="TextureRect" parent="Art" unique_id=467168436]
 layout_mode = 0
-offset_top = 166.0
-offset_right = 1280.0
-offset_bottom = 196.0
+offset_left = 970.0
+offset_top = 94.0
+offset_right = 1604.0
+offset_bottom = 981.0
+mouse_filter = 2
+texture = SubResource("CompressedTexture2D_p6dhs")
+
+[node name="Logo" type="TextureRect" parent="Art" unique_id=1678907047]
+layout_mode = 0
+offset_left = 144.0
+offset_top = 100.0
+offset_right = 979.0
+offset_bottom = 501.0
+mouse_filter = 2
+texture = ExtResource("4_logo")
+
+[node name="PlayArt" type="TextureRect" parent="Art" unique_id=516571502]
+layout_mode = 0
+offset_left = 373.0
+offset_top = 543.0
+offset_right = 752.0
+offset_bottom = 778.0
+pivot_offset = Vector2(192, 82)
+mouse_filter = 2
+texture = ExtResource("5_play")
+
+[node name="StartButton" type="Button" parent="Art" unique_id=1305383899]
+layout_mode = 0
+offset_left = 380.0
+offset_top = 560.0
+offset_right = 765.0
+offset_bottom = 692.0
+mouse_default_cursor_shape = 2
+theme_override_styles/focus = SubResource("none")
+flat = true
+
+[node name="HowToButton" type="Button" parent="." unique_id=1100842252]
+layout_mode = 0
+offset_left = 371.0
+offset_top = 606.0
+offset_right = 531.0
+offset_bottom = 636.0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.86, 0.79, 0.69, 0.62)
+theme_override_colors/font_focus_color = Color(0.86, 0.79, 0.69, 0.62)
+theme_override_colors/font_pressed_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_colors/font_hover_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/focus = SubResource("none")
+text = "HOW TO PLAY"
+flat = true
+
+[node name="HowToOverlay" type="Control" parent="." unique_id=1169020767]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="HowToOverlay" unique_id=206558804]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Panel" type="PanelContainer" parent="HowToOverlay" unique_id=803587746]
+layout_mode = 0
+offset_left = 270.0
+offset_top = 140.0
+offset_right = 1010.0
+offset_bottom = 578.0
+theme_override_styles/panel = SubResource("how_to_panel")
+
+[node name="Box" type="VBoxContainer" parent="HowToOverlay/Panel" unique_id=84355195]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Pitch" type="Label" parent="HowToOverlay/Panel/Box" unique_id=2000687654]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.89, 0.8, 1)
 theme_override_font_sizes/font_size = 22
 text = "A deckbuilding game where being idle gets you killed."
 horizontal_alignment = 1
 
-[node name="Proto" type="Label" parent="." unique_id=388925790]
-layout_mode = 0
-offset_top = 198.0
-offset_right = 1280.0
-offset_bottom = 222.0
-theme_override_colors/font_color = Color(0.55, 0.53, 0.5, 1)
-theme_override_font_sizes/font_size = 14
-text = "Low-fi prototype of the gameplay loop"
-horizontal_alignment = 1
-
-[node name="HowTo" type="Label" parent="." unique_id=287647207]
-layout_mode = 0
-offset_left = 290.0
-offset_top = 244.0
-offset_right = 990.0
-offset_bottom = 560.0
+[node name="HowTo" type="Label" parent="HowToOverlay/Panel/Box" unique_id=287647207]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.86, 0.79, 0.69, 1)
 theme_override_font_sizes/font_size = 16
 text = "- Each day lasts 2 minutes. Drag task cards from your hand onto the work spot they name, in the barn or out on the farmstead.
 - The kratt holds 3 orders at most and works through them on its own. It gets 15% faster at every job it repeats, so it needs more and more work.
@@ -63,11 +188,38 @@ text = "- Each day lasts 2 minutes. Drag task cards from your hand onto the work
 - Pay the rent at dusk, then buy cards and charms at the night market. After day 4, order the ladder of bread."
 autowrap_mode = 3
 
-[node name="StartButton" type="Button" parent="." unique_id=1305383899]
-layout_mode = 0
-offset_left = 530.0
-offset_top = 580.0
-offset_right = 750.0
-offset_bottom = 632.0
-theme_override_font_sizes/font_size = 20
-text = "Start"
+[node name="Proto" type="Label" parent="HowToOverlay/Panel/Box" unique_id=388925790]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.5, 0.45, 1)
+theme_override_font_sizes/font_size = 13
+text = "Low-fi prototype of the gameplay loop"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="HowToOverlay/Panel/Box" unique_id=227568221]
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.86, 0.79, 0.69, 1)
+theme_override_colors/font_focus_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_colors/font_pressed_color = Color(0.06, 0.05, 0.045, 1)
+theme_override_colors/font_hover_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.06, 0.05, 0.045, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("dark_button")
+theme_override_styles/pressed = SubResource("dark_button_pressed")
+theme_override_styles/hover = SubResource("dark_button_hover")
+theme_override_styles/hover_pressed = SubResource("dark_button_pressed")
+theme_override_styles/focus = SubResource("none")
+text = "Close"
+
+[node name="Fade" type="ColorRect" parent="." unique_id=247110767]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
