@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" uid="uid://m4ftfdl15bvk" path="res://art/title/play_button.png" id="5_play"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_p6dhs"]
-load_path = "res://.godot/imported/kratt_figure.png-a58b10d7be387e6f87db88fa502682b9.ctex"
 
 [sub_resource type="StyleBoxEmpty" id="none"]
 

@@ -19,8 +19,8 @@ const LEARN_FACTOR := 0.85         # every repeat of a job makes it 15% faster
 const MIN_JOB_TIME := 1.5          # a job never gets faster than this (seconds)
 const TRAVEL_SAME_MAP := 1.0       # seconds to walk to a spot on the same screen
 const TRAVEL_OTHER_MAP := 2.0      # seconds to walk between the barn and the farmstead
-const FUSE_MAX := 7.0              # seconds of idling before a rampage (it only starts burning
-                                   # once the day's first order is given)
+const FUSE_MAX := 10.0              # seconds of idling before a rampage (it only starts burning
+								   # once the day's first order is given)
 const FUSE_REFILL := 3.0           # fuse seconds won back per second of work
 const RAMPAGE_LIMIT := 3           # the third rampage kills you
 const SUSPICION_LIMIT := 5         # full suspicion brings the torch mob
