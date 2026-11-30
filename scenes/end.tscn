@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/end.gd" id="1_end"]
+[ext_resource type="Theme" path="res://ui/folk_theme.tres" id="2_folk"]
+[ext_resource type="Texture2D" path="res://art/folk/night_backdrop.png" id="3_night"]
 
 [node name="End" type="Control"]
 layout_mode = 1
@@ -9,9 +11,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_folk")
 script = ExtResource("1_end")
 
-[node name="Bg" type="ColorRect" parent="."]
+[node name="Bg" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,54 +22,75 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.945, 0.925, 0.875, 1.0)
+texture = ExtResource("3_night")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.2)
+
+[node name="Sheet" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 290.0
+offset_top = 60.0
+offset_right = 990.0
+offset_bottom = 610.0
+mouse_filter = 2
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 110.0
-offset_right = 1280.0
-offset_bottom = 180.0
+offset_left = 320.0
+offset_top = 104.0
+offset_right = 960.0
+offset_bottom = 170.0
+theme_override_font_sizes/font_size = 46
 text = "The end"
-theme_override_font_sizes/font_size = 44
 horizontal_alignment = 1
 
 [node name="Reason" type="Label" parent="."]
 layout_mode = 0
-offset_left = 220.0
-offset_top = 196.0
-offset_right = 1060.0
-offset_bottom = 300.0
+offset_left = 350.0
+offset_top = 184.0
+offset_right = 930.0
+offset_bottom = 290.0
+theme_override_font_sizes/font_size = 21
 text = ""
-theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Stats" type="Label" parent="."]
 layout_mode = 0
-offset_left = 220.0
-offset_top = 310.0
-offset_right = 1060.0
-offset_bottom = 450.0
+offset_left = 350.0
+offset_top = 300.0
+offset_right = 930.0
+offset_bottom = 440.0
+theme_override_colors/font_color = Color(0.3, 0.21, 0.13, 1)
+theme_override_font_sizes/font_size = 18
 text = ""
-theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Again" type="Button" parent="."]
 layout_mode = 0
-offset_left = 420.0
-offset_top = 480.0
-offset_right = 620.0
-offset_bottom = 528.0
+offset_left = 380.0
+offset_top = 486.0
+offset_right = 610.0
+offset_bottom = 538.0
+theme_override_font_sizes/font_size = 20
 text = "Play again"
-theme_override_font_sizes/font_size = 18
 
 [node name="TitleButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 660.0
-offset_top = 480.0
-offset_right = 860.0
-offset_bottom = 528.0
+offset_left = 670.0
+offset_top = 486.0
+offset_right = 900.0
+offset_bottom = 538.0
+theme_override_font_sizes/font_size = 20
 text = "Title screen"
-theme_override_font_sizes/font_size = 18

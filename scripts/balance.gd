@@ -10,7 +10,7 @@ const START_COINS := 0
 const START_BREAD := 2
 const RENT := [25, 35, 48, 60]     # coins due at dusk on day 1, 2, 3, 4
 const LADDER_BREAD := 12           # loaves the bread ladder needs on the last night
-const SUSPICION_DECAY := 1         # the village forgets a little every night
+const SUSPICION_DECAY := 1         # the village forgets a little overnight, but only after a quiet day
 
 # --- Cards and the kratt ---
 const HAND_SIZE := 5
@@ -19,13 +19,19 @@ const LEARN_FACTOR := 0.85         # every repeat of a job makes it 15% faster
 const MIN_JOB_TIME := 1.5          # a job never gets faster than this (seconds)
 const TRAVEL_SAME_MAP := 1.0       # seconds to walk to a spot on the same screen
 const TRAVEL_OTHER_MAP := 2.0      # seconds to walk between the barn and the farmstead
-const FUSE_MAX := 15.0             # seconds of idling before a rampage
+const FUSE_MAX := 7.0              # seconds of idling before a rampage (it only starts burning
+                                   # once the day's first order is given)
 const FUSE_REFILL := 3.0           # fuse seconds won back per second of work
 const RAMPAGE_LIMIT := 3           # the third rampage kills you
 const SUSPICION_LIMIT := 5         # full suspicion brings the torch mob
+const SEEN_SUSPICION := 2          # the pastor catches sight of the kratt
+const RAMPAGE_SUSPICION := 2       # the whole village hears a rampage
+const SUSPICION_WATCHFUL := 3      # from this much suspicion the pastor comes back for a second look
 
-# --- The pastor's visit (once a day) ---
+# --- The pastor's visits (once a day, twice once suspicion reaches SUSPICION_WATCHFUL) ---
+# While he is at the farm he keeps watching: the kratt must stay out of sight until he leaves.
 const VISIT_TIMES := [60.0, 40.0, 75.0, 50.0]   # seconds after dawn, per day
+const SECOND_VISIT_TIMES := [100.0, 92.0, 104.0, 96.0]   # his second look, when he's suspicious
 const VISIT_WARNING := 12.0        # warning banner this many seconds before he arrives
 const VISIT_PATIENCE := 15.0       # seconds he waits for an answer
 const BRIBE_LEAVE := 2.0           # seconds until he leaves after each answer

@@ -1,7 +1,7 @@
 extends Control
 ## The night market between days: buy task cards and folk charms, burn cards you don't want.
-## A deck that is too thin runs out before dusk, and the kratt idles. The deck info shows on top
-## roughly how long your cards keep it busy now that it has learned some jobs.
+## The deck never runs out (played cards are shuffled back in), so buying and burning cards
+## decides which jobs turn up in your hand.
 
 const Balance = preload("res://scripts/balance.gd")
 
@@ -90,8 +90,7 @@ func rebuild() -> void:
 		button.text = "Burn one (%d)" % Balance.BURN_PRICE
 		button.disabled = Run.coins < Balance.BURN_PRICE or Run.deck.size() <= 1
 		button.pressed.connect(burn_card.bind(job))
-	deck_info.text = "Your deck: %d cards. At the kratt's current speed they keep it busy for about %d s of the %d s day." % [
-		Run.deck.size(), roundi(Run.work_seconds(Run.deck)), roundi(Balance.DAY_LENGTH)]
+	deck_info.text = "Your deck: %d cards. It never runs out: played cards are shuffled back in, so the mix decides which jobs you draw." % Run.deck.size()
 
 
 ## Adds a row with a text label and a button to a container and returns the button.
@@ -102,7 +101,7 @@ func _row(box: Container, text: String) -> Button:
 	label.text = text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 15)
+	label.add_theme_font_size_override("font_size", 17)
 	row.add_child(label)
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(130, 0)

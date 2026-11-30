@@ -3,36 +3,41 @@ extends Control
 ## cloak, stick legs on a sickle and a hoe blade, a shovel strapped to its back, a
 ## scythe blade at the shoulder, a walking staff and a hand cultivator for a claw.
 ## It is all drawn with shapes in _draw(), so it stays sharp at any window size and
-## the colours below are easy to change.
-## The day scene sets mode, burning, heat, working and progress every frame. Walking
-## and which way it faces come from how the node moves.
+## the colours below are easy to change. The look is folk horror rather than cartoon:
+## soot-dark sackcloth and old bone, thin trembling ink lines, hatched shadows, a tattered
+## hem and hollow eye sockets, and it moves like a stop-motion puppet (poses at 12 fps).
+## The day scene sets mode, burning, heat and working every frame. Walking and which way
+## it faces come from how the node moves. Nothing is drawn above it: its state shows in how
+## it moves (and in the kratt panel at the bottom of the screen).
 
-const INK := Color(0.08, 0.07, 0.06)
-const PAPER := Color(0.945, 0.925, 0.875)
-const ORANGE := Color(0.91, 0.35, 0.05)
-const HAY := Color(0.86, 0.80, 0.62)
-const BONE := Color(0.96, 0.94, 0.89)
-const BONE_SHADE := Color(0.80, 0.78, 0.74)
-const CLOTH := Color(0.56, 0.39, 0.21)
-const CLOTH_DARK := Color(0.43, 0.28, 0.14)
-const WOOD := Color(0.52, 0.32, 0.21)
-const WOOD_DARK := Color(0.30, 0.16, 0.10)
-const IRON := Color(0.60, 0.61, 0.62)
-const IRON_LIGHT := Color(0.88, 0.89, 0.89)
-const ROPE := Color(0.32, 0.43, 0.58)
-const TINE := Color(0.22, 0.12, 0.07)
-const SMOKE := Color(0.30, 0.28, 0.26)
-const DUST := Color(0.55, 0.45, 0.32)
+const INK := Color(0.05, 0.04, 0.03)
+const ORANGE := Color(0.9, 0.38, 0.08)
+const EMBER_CORE := Color(1.0, 0.78, 0.42)
+const HAY := Color(0.56, 0.48, 0.32)
+const BONE := Color(0.8, 0.75, 0.64)
+const BONE_SHADE := Color(0.55, 0.5, 0.42)
+const CLOTH := Color(0.27, 0.2, 0.14)
+const CLOTH_DARK := Color(0.15, 0.11, 0.08)
+const WOOD := Color(0.32, 0.23, 0.16)
+const WOOD_DARK := Color(0.1, 0.07, 0.05)
+const IRON := Color(0.38, 0.37, 0.35)
+const IRON_LIGHT := Color(0.6, 0.58, 0.53)
+const ROPE := Color(0.42, 0.36, 0.26)
+const TINE := Color(0.1, 0.07, 0.05)
+const FELT := Color(0.12, 0.1, 0.08)
+const SMOKE := Color(0.16, 0.14, 0.12)
+const DUST := Color(0.4, 0.33, 0.25)
 
 const SCALE := 0.70          # figure units -> pixels; the figure is about 145 units tall
 const STEP_LENGTH := 15.0    # pixels per step when walking slowly, so the feet don't slide
 const MAX_STRIDES := 3.2     # stride cycles per second at most; faster trips become a scuttle
+const POSE_FPS := 12.0       # poses change in steps, like a stop-motion puppet
+const BOIL_FPS := 8.0        # the ink lines tremble this many times a second
 
 var mode := "normal"      # "normal" or "scarecrow"
 var burning := false      # idle: its fuse burns, so it twitches, smokes and its eye glows
 var heat := 0.5           # 0..1: how far the fuse has burned down (more smoke, more twitching)
 var working := false
-var progress := -1.0      # job progress 0..1, or -1 to hide the bar
 
 var _t := 0.0
 var _walk := 0.0          # 0..1 blend into the walk cycle
@@ -96,9 +101,6 @@ var _antlers := [
 	[Vector2(16, -5.2), Vector2(18.5, -11), Vector2(18.5, -17)],
 	[Vector2(23, -6.3), Vector2(25.5, -11), Vector2(25.8, -15)]]
 
-@onready var tag: Label = $Tag
-
-
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_last_pos = position
@@ -126,39 +128,36 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func set_tag(text: String) -> void:
-	if tag.text != text:
-		tag.text = text
-
-
 # ---------------- pose ----------------
 
 func _pose() -> Dictionary:
 	var p := {"lean": 0.0, "bob": 0.0, "leg_f": 0.0, "leg_b": 0.0, "head": 0.0,
 		"claw": 0.0, "staff": 0.0, "sway": 0.0, "jitter": Vector2.ZERO,
 		"glow": 0.0, "smoke": 0.0}
-	var s := sin(_stride)
+	var tp := floorf(_t * POSE_FPS) / POSE_FPS              # stepped time
+	var stride := floorf(_stride / (TAU / 10.0)) * (TAU / 10.0)
+	var s := sin(stride)
 	if mode == "scarecrow":
-		p["lean"] = sin(_t * 1.4) * 0.035
+		p["lean"] = sin(tp * 1.4) * 0.035
 		p["bob"] = -absf(s) * 7.0 * _walk          # hops along on its post
-		p["head"] = sin(_t * 1.1) * 0.05
-		p["glow"] = 0.55 + 0.1 * sin(_t * 5.0)
+		p["head"] = sin(tp * 1.1) * 0.05
+		p["glow"] = 0.55 + 0.1 * sin(tp * 5.0)
 		p["smoke"] = 0.15 * heat
 		return p
 	# walking, or scuttling when it's in a hurry
 	var swing := lerpf(0.5, 0.75, _run) * _walk
 	p["leg_f"] = s * swing
 	p["leg_b"] = -s * swing
-	p["bob"] = -absf(cos(_stride)) * lerpf(2.0, 3.5, _run) * _walk
-	p["lean"] = lerpf(0.07, 0.22, _run) * _walk
-	p["staff"] = sin(_stride + 0.6) * 0.16 * _walk
+	p["bob"] = -absf(cos(stride)) * lerpf(2.0, 3.5, _run) * _walk
+	p["lean"] = lerpf(0.1, 0.26, _run) * _walk
+	p["staff"] = sin(stride + 0.6) * 0.16 * _walk
 	p["claw"] = -s * 0.25 * _walk
-	p["head"] = sin(_stride * 2.0) * 0.04 * _walk
+	p["head"] = sin(stride * 2.0) * 0.06 * _walk - 0.05 * _walk    # head hangs low as it goes
 	p["sway"] = s * 1.2 * _walk
 	var still := 1.0 - _walk
 	if working:
 		# rakes with the cultivator claw
-		var k := sin(_t * 7.0)
+		var k := sin(tp * 7.0)
 		p["lean"] += (0.12 + k * 0.07) * still
 		p["claw"] += k * 0.7 * still
 		p["head"] += k * 0.07 * still
@@ -166,17 +165,18 @@ func _pose() -> Dictionary:
 	elif burning:
 		# twitches in sharp jerks, more often and harder as the fuse burns down
 		var rate := lerpf(0.8, 2.4, heat)
-		var j := pow(maxf(0.0, sin(_t * TAU * rate)), 20.0)
-		var side := 1.0 if int(floor(_t * rate)) % 2 == 0 else -1.0
-		p["head"] += j * lerpf(0.2, 0.4, heat) * side
+		var j := pow(maxf(0.0, sin(tp * TAU * rate)), 20.0)
+		var side := 1.0 if int(floor(tp * rate)) % 2 == 0 else -1.0
+		p["head"] += j * lerpf(0.25, 0.5, heat) * side
 		p["claw"] += j * 0.9 * side
 		p["lean"] += j * 0.06 * side
-		p["bob"] += sin(_t * 2.2) * 0.6 * still
-		p["jitter"] = Vector2(sin(_t * 61.0) * 0.5, cos(_t * 47.0) * 0.35) * heat
-		p["glow"] = lerpf(0.45, 1.0, heat) * (0.85 + 0.15 * sin(_t * 13.0))
+		p["bob"] += sin(tp * 2.2) * 0.6 * still
+		p["jitter"] = Vector2(sin(tp * 61.0) * 0.6, cos(tp * 47.0) * 0.4) * heat
+		p["glow"] = lerpf(0.45, 1.0, heat) * (0.85 + 0.15 * sin(tp * 13.0))
 		p["smoke"] = lerpf(0.35, 1.0, heat)
 	else:
-		p["bob"] += sin(_t * 2.0) * 0.5 * still
+		p["bob"] += sin(tp * 2.0) * 0.5 * still
+		p["head"] += 0.04 * sin(tp * 0.7)
 	return p
 
 
@@ -187,7 +187,7 @@ func _draw() -> void:
 	var p := _pose()
 	# ground shadow (doesn't bob or lean)
 	draw_set_transform(feet + Vector2(0.0, -1.0), 0.0, Vector2(1.0, 0.22))
-	draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0, 0.16), true, -1.0, true)
+	draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0, 0.32), true, -1.0, true)
 	# The body leans with a shear, so anything standing on the ground stays on it.
 	# The scarecrow hops as a whole; otherwise only the body bobs over planted feet.
 	var hop: float = p["bob"] if mode == "scarecrow" else 0.0
@@ -205,12 +205,6 @@ func _draw() -> void:
 		_draw_smoke(_root * eye, p["smoke"])
 	if working and mode == "normal":
 		_draw_dust(_base * Vector2(12, -2))
-	# job progress bar above the antlers
-	if progress >= 0.0:
-		var cx := size.x * 0.5
-		draw_rect(Rect2(cx - 26, -22, 52, 7), PAPER)
-		draw_rect(Rect2(cx - 26, -22, 52.0 * clampf(progress, 0.0, 1.0), 7), INK)
-		draw_rect(Rect2(cx - 26, -22, 52, 7), INK, false, 1.0)
 
 
 ## Returns the eye socket position in figure units (for the smoke).
@@ -284,22 +278,35 @@ func _draw_cloak(outline: PackedVector2Array, shade: PackedVector2Array, folds: 
 			v.x += sway
 			shape[i] = v
 	var smooth := _smooth(shape, true)
+	# tear the hem into ragged points (only where the edge runs sideways, so it can't fold over)
+	var even := smooth.duplicate()
+	var n := even.size()
+	for i in n:
+		var v := even[i]
+		var along := even[(i + 1) % n] - even[(i - 1 + n) % n]
+		if v.y > -24.0 and absf(along.x) > absf(along.y) * 1.5:
+			v.y += (float((i * 37) % 7) / 6.0) * 4.0
+			smooth[i] = v
 	draw_colored_polygon(smooth, CLOTH)
 	if not shade.is_empty():
-		draw_colored_polygon(_smooth(shade, true), CLOTH_DARK)
+		var dark := _smooth(shade, true)
+		draw_colored_polygon(dark, CLOTH_DARK)
+		_hatch(dark, Color(INK, 0.55), 2.6)
 	for fold in folds:
-		draw_polyline(_smooth(fold, false), CLOTH_DARK, 1.1, true)
-	_outline(smooth, WOOD_DARK, 1.5)
-	# frayed hem
-	for i in 7:
-		var x := -18.0 + i * 6.0 + sway
+		draw_polyline(_smooth(fold, false), Color(INK, 0.55), 0.9, true)
+	# long strips of rotten cloth hanging from the hem
+	for i in 6:
+		var x := -16.0 + i * 8.5 + sway * 1.4
 		var y := _hem_y(smooth, x)
-		draw_line(Vector2(x, y - 0.5), Vector2(x + 0.8 * sin(i * 2.3), y + 2.5 + (i % 3)), WOOD_DARK, 0.8, true)
+		var tip := Vector2(x + sway * 0.8 + (i % 2) * 1.5 - 0.7, y + 6.0 + (i * 5) % 5)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 1.6, y - 2.0), Vector2(x + 1.6, y - 2.0), tip]), CLOTH)
+		draw_polyline(PackedVector2Array([Vector2(x - 1.6, y - 1.0), tip, Vector2(x + 1.6, y - 1.0)]), INK, 0.6, true)
+	_outline(smooth, INK, 1.1)
 	# straw poking out of the collar
 	var collar := Vector2(-8, -87) if outline == _cloak else Vector2(-6, -85)
 	for i in 5:
 		var a := collar + Vector2(i * 3.5, -i * 0.8)
-		draw_line(a, a + Vector2(-3.0 + i * 1.5, -4.5 + absf(i - 2.0)), HAY, 1.0, true)
+		draw_line(a, a + Vector2(-3.0 + i * 1.5, -4.5 + absf(i - 2.0)), HAY, 0.9, true)
 
 
 ## Lowest point of a shape near x (to hang the frayed threads from the hem).
@@ -399,21 +406,25 @@ func _draw_antlers() -> void:
 
 
 func _draw_skull(glow: float) -> void:
-	_shape(_skull, BONE, INK, 1.3)
+	var pts := _smooth(_skull, true)
+	draw_colored_polygon(pts, BONE)
 	draw_colored_polygon(_skull_shade, BONE_SHADE)
-	draw_polyline(PackedVector2Array([Vector2(-1.5, 1.5), Vector2(-0.6, 4.5), Vector2(-2.2, 7.5)]), BONE_SHADE, 0.7, true)
-	draw_polyline(PackedVector2Array([Vector2(-1.0, 18), Vector2(0.4, 24), Vector2(-0.2, 29)]), BONE_SHADE, 0.7, true)
-	# far eye socket, near eye socket with its grille of bone
-	_ellipse(Vector2(-5.6, 13.5), Vector2(1.2, 2.6), INK, INK)
-	_ellipse(Vector2(3.4, 14.5), Vector2(3.3, 5.0), Color(0.20, 0.18, 0.17), INK)
-	for i in 3:
-		draw_line(Vector2(2.2 + i * 1.2, 11.0), Vector2(2.2 + i * 1.2, 18.0), Color(0.45, 0.43, 0.41), 0.6, true)
+	_hatch(_skull_shade, Color(INK, 0.4), 1.6)
+	# cracks in the old bone
+	draw_polyline(PackedVector2Array([Vector2(-1.5, 1.5), Vector2(-0.6, 4.5), Vector2(-2.2, 7.5), Vector2(-1.4, 10)]), Color(INK, 0.6), 0.6, true)
+	draw_polyline(PackedVector2Array([Vector2(-1.0, 18), Vector2(0.4, 24), Vector2(-0.2, 29)]), Color(INK, 0.45), 0.6, true)
+	draw_polyline(PackedVector2Array([Vector2(5.5, 3), Vector2(4.2, 6), Vector2(5.2, 8)]), Color(INK, 0.5), 0.5, true)
+	_outline(pts, INK, 1.1)
+	# hollow eye sockets: black, with embers deep inside when the fuse burns
+	_ellipse(Vector2(-5.6, 13.5), Vector2(1.3, 2.8), INK, INK)
+	_ellipse(Vector2(3.4, 14.5), Vector2(3.4, 5.1), INK, INK)
 	if glow > 0.0:
-		var c := Vector2(3.4, 14.8)
-		draw_circle(c, 8.0, Color(ORANGE, 0.10 * glow), true, -1.0, true)
-		draw_circle(c, 5.0, Color(ORANGE, 0.22 * glow), true, -1.0, true)
-		draw_circle(c, 2.4, Color(ORANGE, glow), true, -1.0, true)
-		draw_circle(c, 1.0, Color(1.0, 0.85, 0.5, glow), true, -1.0, true)
+		var c := Vector2(3.4, 15.2)
+		draw_circle(c, 9.0, Color(ORANGE, 0.08 * glow), true, -1.0, true)
+		draw_circle(c, 4.2, Color(ORANGE, 0.25 * glow), true, -1.0, true)
+		draw_circle(c, 1.9, Color(ORANGE, glow), true, -1.0, true)
+		draw_circle(c, 0.8, Color(EMBER_CORE, glow), true, -1.0, true)
+		draw_circle(Vector2(-5.6, 13.8), 0.9, Color(ORANGE, 0.7 * glow), true, -1.0, true)
 	# teeth along the jaw and the nostrils
 	for i in 4:
 		var y := 22.5 + i * 3.0
@@ -423,21 +434,27 @@ func _draw_skull(glow: float) -> void:
 
 
 func _draw_hat() -> void:
-	_shape(PackedVector2Array([Vector2(-8, 1.0), Vector2(-7, -7.5), Vector2(-2.5, -11),
-		Vector2(3, -11), Vector2(7.2, -7.5), Vector2(8.4, 1.0)]), HAY, INK, 1.2)
-	draw_line(Vector2(-7.8, -1.6), Vector2(8.2, -1.6), WOOD_DARK, 2.2, true)
-	_ellipse(Vector2(0.2, 1.4), Vector2(16.5, 3.2), HAY, INK)
-	for i in 5:
-		var x := -13.0 + i * 6.5
-		draw_line(Vector2(x, 3.6), Vector2(x - 0.8, 6.0), HAY.darkened(0.25), 0.8, true)
+	# an old felt hat, dented and crooked, its brim torn
+	_shape(PackedVector2Array([Vector2(-8, 1.0), Vector2(-7.5, -6.5), Vector2(-3.5, -9.5), Vector2(-1, -7.5),
+		Vector2(2.5, -10.5), Vector2(7.2, -7.0), Vector2(8.4, 1.0)]), FELT, INK, 1.0)
+	draw_line(Vector2(-7.8, -1.6), Vector2(8.2, -1.6), ROPE, 1.6, true)
+	var brim := PackedVector2Array()
+	for i in 22:
+		var a := TAU * i / 22.0
+		var torn := 2.2 if i == 3 or i == 4 else (0.8 if i % 5 == 0 else 0.0)
+		brim.append(Vector2(0.2 + cos(a) * (16.5 - torn), 1.4 + sin(a) * 3.2))
+	_poly(brim, FELT, INK, 0.9)
+	for i in 4:
+		var x := -12.0 + i * 7.5
+		draw_line(Vector2(x, 3.8), Vector2(x - 0.6, 6.4), HAY, 0.8, true)    # straw under the brim
 
 
 func _draw_smoke(origin: Vector2, amount: float) -> void:
 	for i in 6:
 		var ph := fposmod(_t * 0.55 + i / 6.0, 1.0)
 		var pos := origin + Vector2(sin(ph * 6.0 + i * 1.7) * 3.0 * ph, -ph * 30.0)
-		var a := (1.0 - ph) * minf(ph * 6.0, 1.0) * 0.35 * amount
-		draw_circle(pos, 1.5 + ph * 5.5, Color(SMOKE, a), true, -1.0, true)
+		var a := (1.0 - ph) * minf(ph * 6.0, 1.0) * 0.5 * amount
+		draw_circle(pos, 1.8 + ph * 6.5, Color(SMOKE, a), true, -1.0, true)
 	if amount > 0.6:
 		for i in 3:
 			var ph := fposmod(_t * 0.9 + i / 3.0, 1.0)
@@ -458,7 +475,7 @@ func _draw_dust(origin: Vector2) -> void:
 ## A wooden stick with round ends and a dark edge.
 func _stick(a: Vector2, b: Vector2, w: float, fill: Color) -> void:
 	for pass_i in 2:
-		var width := w + 1.6 if pass_i == 0 else w
+		var width := w + 1.3 if pass_i == 0 else w
 		var col := WOOD_DARK if pass_i == 0 else fill
 		draw_line(a, b, col, width, true)
 		draw_circle(a, width * 0.5, col, true, -1.0, true)
@@ -473,7 +490,7 @@ func _blade(top: PackedVector2Array, bottom: PackedVector2Array) -> void:
 	shape.append_array(a)
 	shape.append_array(b.slice(1, b.size() - 1))
 	draw_colored_polygon(shape, IRON)
-	_outline(shape, INK, 1.1)
+	_outline(shape, INK, 0.9)
 	var edge := b.slice(2, b.size() - 2)
 	for i in edge.size():
 		edge[i] = edge[i] + Vector2(0, -0.9)
@@ -500,10 +517,31 @@ func _ellipse(center: Vector2, radius: Vector2, fill: Color, line: Color) -> voi
 	_poly(pts, fill, line, 0.9)
 
 
+## An ink outline that trembles slightly (redrawn BOIL_FPS times a second).
 func _outline(pts: PackedVector2Array, color: Color, width: float) -> void:
-	var loop := pts.duplicate()
-	loop.append(pts[0])
+	var boil := int(_t * BOIL_FPS)
+	var loop := PackedVector2Array()
+	for i in pts.size():
+		var h := float((i * 73 + boil * 151) % 97) / 97.0
+		var k := float((i * 41 + boil * 89) % 89) / 89.0
+		loop.append(pts[i] + Vector2(h - 0.5, k - 0.5) * 0.7)
+	loop.append(loop[0])
 	draw_polyline(loop, color, width, true)
+
+
+## Diagonal hatching clipped to a shape, like the shading of an old woodcut.
+func _hatch(shape: PackedVector2Array, color: Color, gap: float) -> void:
+	var lo := shape[0]
+	var hi := shape[0]
+	for v in shape:
+		lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
+		hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+	var x := lo.x - (hi.y - lo.y)
+	while x < hi.x:
+		var line := PackedVector2Array([Vector2(x, hi.y), Vector2(x + (hi.y - lo.y), lo.y)])
+		for piece in Geometry2D.intersect_polyline_with_polygon(line, shape):
+			draw_polyline(piece, color, 0.55, true)
+		x += gap
 
 
 ## A stroke along `pts` that narrows from width w0 to w1, as a polygon.

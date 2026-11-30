@@ -59,12 +59,12 @@ func run_for(day: Node, seconds: float, busy := false) -> void:
 		t += 0.05
 
 
-## Plays any card that fits while the kratt has room for more orders.
+## Plays any card that fits while the kratt has room for more orders (but no thefts).
 func keep_busy(day: Node) -> void:
 	for card in day.hand_box.get_children():
 		if day.order_count() >= Balance.QUEUE_MAX:
 			return
-		if card.is_queued_for_deletion():
+		if card.is_queued_for_deletion() or card.job == "steal":
 			continue
 		day.play_card(card, day.spots[Balance.JOBS[card.job]["spot"]])
 
@@ -94,6 +94,16 @@ func test_cards_and_queue() -> void:
 	day.play_card(card_for(day, "bake"), day.spots["oven"])
 	check(day.order_count() == 3, "three orders fit in the queue")
 	check(not day.play_card(card_for(day, "chop"), day.spots["woodpile"]), "a fourth order is refused")
+	# the deck is endless: keep playing cards long after the draw pile first runs out
+	var plays := Run.deck.size() * 3
+	var played_ok := 0
+	for i in plays:
+		day.orders.clear()
+		var next = day.hand_box.get_child(0)
+		if day.play_card(next, day.spots[Balance.JOBS[next.job]["spot"]]):
+			played_ok += 1
+	check(played_ok == plays and day.hand_box.get_child_count() == Balance.HAND_SIZE,
+		"the cards never run out (%d plays, the hand is still full)" % plays)
 	await done(day)
 
 
@@ -131,8 +141,14 @@ func test_learning() -> void:
 func test_fuse_and_rampages() -> void:
 	print("idle fuse and rampages")
 	var day := new_day(3)
+	run_for(day, Balance.FUSE_MAX + 2.0)
+	check(Run.rampages == 0 and is_equal_approx(day.fuse, Balance.FUSE_MAX) and not day.kratt.burning,
+		"the fuse waits for the day's first order")
+	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
+	run_for(day, Balance.TRAVEL_SAME_MAP + Balance.JOBS["straws"]["time"] + 0.2)
+	check(day.current.is_empty() and Run.skill["straws"] == 1, "the first job is done")
 	run_for(day, Balance.FUSE_MAX - 1.0)
-	check(Run.rampages == 0 and day.fuse < 1.5, "the fuse burns while the kratt is idle")
+	check(Run.rampages == 0 and day.fuse < 1.5 and day.kratt.burning, "after that the fuse burns while the kratt is idle")
 	run_for(day, 1.5)
 	check(Run.rampages == 1, "a rampage when the fuse runs out")
 	var target := ""
@@ -160,7 +176,7 @@ func test_visit_seen() -> void:
 	var before: int = Run.suspicion
 	run_for(day, 1.2)
 	check(day.visit_state == "here" and day.pastor.visible, "the pastor arrives on time")
-	check(Run.suspicion == before + 1, "he sees the kratt working in the barn: suspicion +1")
+	check(Run.suspicion == before + Balance.SEEN_SUSPICION, "he sees the kratt working in the barn: suspicion +%d" % Balance.SEEN_SUSPICION)
 	check(not day.hand_box.visible and day.dialogue.visible, "the cards are put away during the talk")
 	check(not day.play_card(card_for(day, "mend"), day.spots["workbench"]), "no cards can be played while he is here")
 	var bread: int = Run.bread
@@ -176,7 +192,7 @@ func test_disguise() -> void:
 	var day := new_day(5)
 	day.visit_time = 8.0
 	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
-	run_for(day, 3.0)
+	run_for(day, 4.5)
 	var work_before: float = day.current["work_t"]
 	day.toggle_disguise()
 	check(day.disguised and day.kratt.mode == "scarecrow", "the kratt can be disguised as a scarecrow")
@@ -186,7 +202,7 @@ func test_disguise() -> void:
 	check(day.fuse < fuse_before, "its fuse burns while it is disguised")
 	check(day.kratt_map == "farm", "it stands in the field on the farmstead")
 	var before: int = Run.suspicion
-	run_for(day, 3.5)
+	run_for(day, 2.0)
 	check(day.visit_state == "here" and Run.suspicion == before, "the pastor doesn't notice the scarecrow")
 	day.toggle_disguise()
 	check(day.disguised, "it can't climb down while the pastor watches")
@@ -230,10 +246,37 @@ func test_far_job_and_answers() -> void:
 
 	day = new_day(13)
 	day.visit_time = 3.0
-	day.play_card(card_for(day, "forest_wood"), day.spots["forest"])
+	day.play_card(card_for(day, "steal"), day.spots["forest"])
 	before = Run.suspicion
 	run_for(day, 3.2 + Balance.VISIT_PATIENCE + 0.3)
 	check(day.visit_state == "gone" and Run.suspicion == before + 1, "ignoring the pastor costs suspicion")
+	await done(day)
+
+	# he keeps watching: a far job that ends while he's still here gives the kratt away
+	day = new_day(14)
+	Run.suspicion = 1
+	Run.skill["forest_wood"] = 6
+	day.visit_time = 3.0
+	day.play_card(card_for(day, "forest_wood"), day.spots["forest"])
+	run_for(day, 3.2)
+	day.choose_option(1)
+	check(Run.suspicion == 0, "the sermon lowers suspicion when he saw nothing")
+	run_for(day, Run.job_time("forest_wood"))
+	check(day.visit_state == "here" and day.seen_this_visit and Run.suspicion == Balance.SEEN_SUSPICION,
+		"he keeps watching: the kratt coming back from the forest is seen")
+	await done(day)
+
+	# once he has seen it, talking doesn't help, and a suspicious pastor comes back
+	day = new_day(15)
+	Run.suspicion = 1
+	day.visit_time = 3.0
+	day.play_card(card_for(day, "bake"), day.spots["oven"])
+	run_for(day, 3.2)
+	day.choose_option(1)
+	check(Run.suspicion == 1 + Balance.SEEN_SUSPICION, "the sermon doesn't help once he has seen the kratt")
+	run_for(day, Balance.SERMON_LEAVE + 0.5)
+	check(Run.suspicion >= Balance.SUSPICION_WATCHFUL and day.visit_number == 2 and day.visit_state == "none"
+		and day.visit_time > day.elapsed, "at suspicion %d he comes back for a second look" % Balance.SUSPICION_WATCHFUL)
 	await done(day)
 
 
@@ -247,10 +290,21 @@ func test_dusk_and_rent() -> void:
 	day.current = {}
 	Run.coins = Run.rent_today() + 5
 	Run.suspicion = 2
+	day.day_suspicion = 0
 	run_for(day, 0.5)
 	check(not day.running and day.dusk_panel.visible, "the day ends at dusk")
 	check(Run.coins == 5, "the rent is paid at dusk")
-	check(Run.suspicion == 2 - Balance.SUSPICION_DECAY, "the village forgets some suspicion overnight")
+	check(Run.suspicion == 2 - Balance.SUSPICION_DECAY, "after a quiet day the village forgets some suspicion")
+	await done(day)
+
+	day = new_day(16)
+	day.visit_time = 9999.0
+	Run.coins = 999
+	Run.suspicion = 1
+	day.add_suspicion(1, "")
+	day.elapsed = Balance.DAY_LENGTH - 0.01
+	run_for(day, 0.1)
+	check(not day.running and Run.suspicion == 2, "after a day with new suspicion nothing is forgotten")
 	await done(day)
 
 	day = new_day(10)

@@ -70,8 +70,13 @@ func has_charm(id: String) -> bool:
 
 ## A shuffled copy of the deck, used as the day's draw pile.
 func shuffled_deck() -> Array[String]:
+	return shuffled(deck)
+
+
+## A shuffled copy of a list of cards.
+func shuffled(cards: Array[String]) -> Array[String]:
 	var pile: Array[String] = []
-	for job in deck:
+	for job in cards:
 		pile.append(job)
 	for i in range(pile.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)

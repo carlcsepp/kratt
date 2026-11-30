@@ -1,12 +1,18 @@
 extends Node
 ## Plays whole runs with a simple strategy, to see how the numbers in balance.gd play out.
 ##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20
-## The bot keeps the queue full, disguises the kratt before the pastor comes, bribes or talks,
-## and buys cards and charms at the market. A real player can do better (or worse).
+##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20 sloppy=0.3
+## With sloppy=X the bot forgets to hide the kratt from the pastor on that share of his visits.
+## The bot keeps the queue full, disguises the kratt before the pastor comes (both visits),
+## bribes, talks or makes an excuse, and buys cards and charms at the market.
+## A real player can do better (or worse).
 
 const Balance = preload("res://scripts/balance.gd")
 
 var runs := 10
+var sloppy := 0.0          # chance per visit that the bot forgets to hide the kratt
+var forgot := false        # forgetting this visit
+var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -14,6 +20,9 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("runs="):
 			runs = int(arg.substr(5))
+		elif arg.begins_with("sloppy="):
+			sloppy = float(arg.substr(7))
+	rng.seed = 99
 	await get_tree().process_frame
 	var wins := 0
 	var reasons := {}
@@ -72,22 +81,35 @@ func score(day: Node, job: String) -> float:
 	var value: float = data["coins"] + data["bread"] * 1.5
 	if data["suspicion"] > 0 and Run.suspicion >= 2:
 		value -= 20.0
-	if Balance.SPOTS[data["spot"]]["far"] and day.visit_state == "none" and day.visit_time - day.elapsed < 25.0:
+	if not forgot and Balance.SPOTS[data["spot"]]["far"] and day.visit_state == "none" and day.visit_time - day.elapsed < 25.0:
 		value += 10.0
 	return value
 
 
 func bot_turn(day: Node) -> void:
-	if day.visit_state == "coming" and not day.disguised and not day.kratt_hidden() and day.elapsed >= day.visit_time - 2.5:
+	if day.visit_state == "none" and day.elapsed < 1.0:
+		forgot = false
+	if day.visit_state == "coming" and day.elapsed < day.visit_time - Balance.VISIT_WARNING + 0.15:
+		forgot = rng.randf() < sloppy      # decided once, when the warning comes
+	if not forgot and day.visit_state == "coming" and not day.disguised and not day.kratt_hidden() and day.elapsed >= day.visit_time - 2.5:
 		day.toggle_disguise()
 	if day.visit_state == "here":
 		if day.visit_leave < 0.0:
-			if Run.bread >= 1 and (Run.bread > Run.ladder_bread() - 4 or Run.suspicion < 2):
-				day.choose_option(0)
-			elif day.fuse > Balance.SERMON_LEAVE + 2.0 or day.is_working():
+			# the long sermon is only safe while the kratt stays away for longer than he talks
+			var away_for := 0.0
+			if day.kratt_hidden() and not day.disguised and not day.current.is_empty():
+				away_for = day.current["dur"] - day.current["work_t"]
+			var sermon_safe: bool = not day.seen_this_visit and away_for > Balance.SERMON_LEAVE + 1.0
+			if sermon_safe and Run.suspicion >= 1:
 				day.choose_option(1)
+			elif Run.bread >= 1 and (Run.bread > Run.ladder_bread() - 4 or Run.suspicion >= 2):
+				day.choose_option(0)
+			elif sermon_safe:
+				day.choose_option(1)
+			elif Run.bread >= 1:
+				day.choose_option(0)
 			else:
-				day.choose_option(0 if Run.bread >= 1 else 1)
+				day.choose_option(2)
 		return
 	if day.disguised and day.visit_state == "gone":
 		day.toggle_disguise()

@@ -1,8 +1,10 @@
 extends Control
 ## One day on the farm, the core loop of the prototype.
 ## Drag task cards onto work spots to give the kratt orders (max 3 at a time). It works through
-## them on its own and gets faster at jobs it repeats. With nothing to do, its idle fuse burns, and
-## when the fuse runs out it goes on a rampage. Hide it from the pastor, pay the rent at dusk.
+## them on its own and gets faster at jobs it repeats. Once it has had its first order of the day,
+## its idle fuse burns whenever it has nothing to do, and when the fuse runs out it goes on a
+## rampage. The deck never runs out: played cards are shuffled back in when the draw pile is empty.
+## Keep the kratt out of the pastor's sight while he visits, and pay the rent at dusk.
 
 const Balance = preload("res://scripts/balance.gd")
 const CardScene = preload("res://scenes/card.tscn")
@@ -44,12 +46,14 @@ const ORANGE := Color(0.91, 0.35, 0.05)
 
 var spots := {}                  # spot id -> work spot node
 var draw_pile: Array[String] = []
+var discard: Array[String] = []  # played cards, shuffled back into the draw pile when it runs out
 var played: Array[String] = []
 var orders: Array = []           # waiting orders: {"job", "spot"}
 var current := {}                # order being done: {"job", "spot", "phase", "t", "travel", "work_t", "dur"}
 var elapsed := 0.0
 var running := false
 var fuse := Balance.FUSE_MAX
+var fuse_armed := false          # the fuse only starts burning after the day's first order
 var disguised := false
 var kratt_map := "barn"
 var kratt_feet := Vector2.ZERO
@@ -59,6 +63,8 @@ var visit_time := 60.0
 var visit_state := "none"        # none -> coming -> here -> gone
 var visit_wait := 0.0
 var visit_leave := -1.0
+var visit_number := 1            # 1 for his daily visit, 2 for the second look
+var seen_this_visit := false     # he already caught sight of the kratt during this visit
 var salt_used := false
 var shown_map := "barn"
 var banner_time := 0.0
@@ -66,6 +72,7 @@ var fuse_burning_style := false
 var day_coins := 0
 var day_bread := 0
 var day_jobs := 0
+var day_suspicion := 0           # suspicion gained today; the village only forgets after a quiet day
 
 
 func _ready() -> void:
@@ -93,6 +100,7 @@ func start_day() -> void:
 	elapsed = 0.0
 	running = true
 	fuse = Balance.FUSE_MAX
+	fuse_armed = false
 	orders.clear()
 	current = {}
 	walk = {}
@@ -101,9 +109,12 @@ func start_day() -> void:
 	day_coins = 0
 	day_bread = 0
 	day_jobs = 0
+	day_suspicion = 0
 	visit_time = Balance.VISIT_TIMES[clampi(Run.day - 1, 0, Balance.VISIT_TIMES.size() - 1)]
 	visit_state = "none"
 	visit_leave = -1.0
+	visit_number = 1
+	seen_this_visit = false
 	pastor.visible = false
 	dialogue.visible = false
 	dusk_panel.visible = false
@@ -114,15 +125,15 @@ func start_day() -> void:
 		hand_box.remove_child(card)
 		card.queue_free()
 	draw_pile = Run.shuffled_deck()
+	discard.clear()
 	played.clear()
-	for i in Balance.HAND_SIZE:
-		draw_card()
+	fill_hand()
 	kratt.mode = "normal"
 	kratt.visible = true
 	place_kratt("barn", spots["threshing_floor"].work_point())
 	kratt_spot = ""
 	show_map("barn")
-	show_banner("Day %d of %d. Rent at dusk: %d coins. Keep the kratt busy!" % [Run.day, Balance.DAYS, Run.rent_today()])
+	show_banner("Day %d of %d. Rent at dusk: %d coins. The idle fuse starts with the first order." % [Run.day, Balance.DAYS, Run.rent_today()])
 	update_ui()
 
 
@@ -155,11 +166,36 @@ func step(delta: float) -> void:
 # ---------------- cards ----------------
 
 func draw_card() -> void:
-	if draw_pile.is_empty() or hand_box.get_child_count() >= Balance.HAND_SIZE:
+	if hand_box.get_child_count() >= Balance.HAND_SIZE:
+		return
+	if draw_pile.is_empty():
+		refill_draw_pile()
+	if draw_pile.is_empty():
 		return
 	var card = CardScene.instantiate()
 	card.setup(draw_pile.pop_back())
 	hand_box.add_child(card)
+
+
+## The deck is endless: an empty draw pile is refilled by shuffling the played cards back in
+## (or, if every card is in the hand or the queue, a fresh copy of the whole deck).
+func refill_draw_pile() -> void:
+	draw_pile = Run.shuffled(discard)
+	discard.clear()
+	if draw_pile.is_empty():
+		draw_pile = Run.shuffled_deck()
+	if draw_pile.is_empty():
+		var starter: Array[String] = []
+		starter.assign(Balance.START_DECK)
+		draw_pile = Run.shuffled(starter)
+
+
+## Tops the hand back up to HAND_SIZE cards.
+func fill_hand() -> void:
+	for i in Balance.HAND_SIZE:
+		if hand_box.get_child_count() >= Balance.HAND_SIZE:
+			return
+		draw_card()
 
 
 func order_count() -> int:
@@ -182,6 +218,8 @@ func play_card(card: Variant, spot: Variant) -> bool:
 		return false
 	orders.append({"job": card.job, "spot": spot.spot_id})
 	played.append(card.job)
+	discard.append(card.job)
+	fuse_armed = true
 	hand_box.remove_child(card)
 	card.queue_free()
 	draw_card()
@@ -346,6 +384,8 @@ func toggle_disguise() -> void:
 # ---------------- idle fuse and rampage ----------------
 
 func update_fuse(delta: float) -> void:
+	if not fuse_armed:
+		return
 	if is_working():
 		fuse = minf(Balance.FUSE_MAX, fuse + Balance.FUSE_REFILL * delta)
 	else:
@@ -381,8 +421,7 @@ func rampage() -> void:
 					hand_box.remove_child(card)
 					card.queue_free()
 					burned += 1
-			while hand_box.get_child_count() < Balance.HAND_SIZE and not draw_pile.is_empty():
-				draw_card()
+			fill_hand()
 		var spot_name: String = Balance.SPOTS[target]["name"]
 		message = "RAMPAGE! The kratt smashed the %s" % spot_name.to_lower()
 		if burned > 0:
@@ -391,8 +430,9 @@ func rampage() -> void:
 	if disguised:
 		disguised = false
 		kratt.mode = "normal"
-		if visit_state == "here":
-			add_suspicion(1, "The pastor saw the scarecrow come alive!")
+		if visit_state == "here" and not seen_this_visit:
+			seen_this_visit = true
+			add_suspicion(Balance.SEEN_SUSPICION, "The pastor saw the scarecrow come alive!")
 			if not running:
 				return
 	show_banner("%s. Rampage %d of %d." % [message, Run.rampages, Balance.RAMPAGE_LIMIT])
@@ -400,12 +440,13 @@ func rampage() -> void:
 		running = false
 		Run.finish(false, "The kratt killed you", "It ran out of work for the third time, and this time it came for you.")
 		return
-	add_suspicion(1, "")
+	add_suspicion(Balance.RAMPAGE_SUSPICION, "")
 
 
 func add_suspicion(amount: int, message: String) -> void:
 	if amount <= 0:
 		return
+	day_suspicion += amount
 	Run.suspicion = mini(Balance.SUSPICION_LIMIT, Run.suspicion + amount)
 	if message != "":
 		show_banner("%s  Suspicion +%d." % [message, amount])
@@ -421,11 +462,21 @@ func update_visit(delta: float) -> void:
 	if visit_state == "none":
 		if elapsed >= visit_time - Balance.VISIT_WARNING:
 			visit_state = "coming"
-			show_banner("The pastor is coming up the road! Send the kratt somewhere far, or disguise it.")
+			if visit_number == 1:
+				show_banner("The pastor is coming up the road! Send the kratt somewhere far, or disguise it.")
+			else:
+				show_banner("The pastor is coming back for another look! Hide the kratt again.")
 	elif visit_state == "coming":
 		if elapsed >= visit_time:
 			pastor_arrives()
+	elif visit_state == "gone":
+		schedule_second_visit()
 	elif visit_state == "here":
+		# he keeps looking around for as long as he is at the farm
+		if not seen_this_visit and not kratt_hidden():
+			pastor_sees_kratt()
+			if not running:
+				return
 		if visit_leave >= 0.0:
 			visit_leave -= delta
 			if visit_leave <= 0.0:
@@ -439,10 +490,25 @@ func update_visit(delta: float) -> void:
 					pastor_leaves()
 
 
+## Once suspicion reaches SUSPICION_WATCHFUL he comes back later the same day for a second look.
+func schedule_second_visit() -> void:
+	if visit_number != 1 or Run.suspicion < Balance.SUSPICION_WATCHFUL:
+		return
+	var at: float = Balance.SECOND_VISIT_TIMES[clampi(Run.day - 1, 0, Balance.SECOND_VISIT_TIMES.size() - 1)]
+	at = maxf(at, elapsed + Balance.VISIT_WARNING + 3.0)
+	if at > Balance.DAY_LENGTH - 8.0:
+		return
+	visit_number = 2
+	visit_time = at
+	visit_state = "none"
+	seen_this_visit = false
+
+
 func pastor_arrives() -> void:
 	visit_state = "here"
 	visit_wait = 0.0
 	visit_leave = -1.0
+	seen_this_visit = false
 	pastor.visible = true
 	show_map("farm")
 	dialogue.visible = true
@@ -453,17 +519,25 @@ func pastor_arrives() -> void:
 		button.disabled = false
 	option_buttons[0].disabled = Run.bread < 1
 	var line := "\"Good day! I was on my way to the manor and thought I would look in on you.\""
+	if visit_number == 2:
+		line = "\"Me again. I couldn't stop thinking about your farm, so I came back to have a look.\""
 	if disguised:
 		line = "\"Good day! I was on my way to the manor. Is that a new scarecrow in your field?\""
-	if not kratt_hidden():
-		if Run.has_charm("salt") and not salt_used:
-			salt_used = true
-			show_banner("Your salt line kept the pastor from noticing the kratt.")
-		else:
-			var where := "in the barn" if kratt_map == "barn" else "in the yard"
-			line = "\"Good day! ...What is that thing %s?\"" % where
-			add_suspicion(1, "The pastor saw the kratt %s!" % where)
 	dialogue_line.text = line
+	if not kratt_hidden():
+		pastor_sees_kratt()
+
+
+## He catches sight of the kratt (at most once per visit). The salt line charm hides it once a day.
+func pastor_sees_kratt() -> void:
+	seen_this_visit = true
+	if Run.has_charm("salt") and not salt_used:
+		salt_used = true
+		show_banner("Your salt line kept the pastor from noticing the kratt.")
+		return
+	var where := "in the barn" if kratt_map == "barn" else "in the yard"
+	dialogue_line.text = "\"...Lord have mercy. What is that thing %s?\"" % where
+	add_suspicion(Balance.SEEN_SUSPICION, "The pastor saw the kratt %s!" % where)
 
 
 func choose_option(index: int) -> void:
@@ -477,8 +551,11 @@ func choose_option(index: int) -> void:
 		dialogue_line.text = "\"Bless you, that smells wonderful!\" He tucks the loaf under his arm and turns to go."
 	elif index == 1:
 		visit_leave = Balance.SERMON_LEAVE
-		Run.suspicion = maxi(0, Run.suspicion - 1)
-		dialogue_line.text = "You talk about Sunday's sermon for a long, long time. He leaves pleased with you."
+		if seen_this_visit:
+			dialogue_line.text = "You talk about Sunday's sermon for a long, long time. He nods along, but his eyes keep drifting to the barn."
+		else:
+			Run.suspicion = maxi(0, Run.suspicion - 1)
+			dialogue_line.text = "You talk about Sunday's sermon for a long, long time. He seems pleased with you. Keep the kratt hidden until he goes."
 	else:
 		visit_leave = Balance.EXCUSE_LEAVE
 		dialogue_line.text = "\"A sick cow, you say?\" He doesn't look convinced."
@@ -510,14 +587,20 @@ func end_day() -> void:
 			"At dusk on day %d you had %d coins, but the rent was %d. The manor lord took the farm." % [Run.day, Run.coins, rent])
 		return
 	Run.coins -= rent
-	var forgotten := mini(Run.suspicion, Balance.SUSPICION_DECAY)
+	# the village only forgets after a quiet day
+	var forgotten := 0
+	var note := ""
 	if Run.day < Balance.DAYS:
-		Run.suspicion -= forgotten
-	else:
-		forgotten = 0
+		if day_suspicion == 0:
+			forgotten = mini(Run.suspicion, Balance.SUSPICION_DECAY)
+			Run.suspicion -= forgotten
+			if forgotten > 0:
+				note = " (a quiet day: %d forgotten overnight)" % forgotten
+		else:
+			note = " (the village is still talking about today)"
 	dusk_text.text = "Jobs finished today: %d.  Coins earned: %d.  Bread baked: %d.\n\nRent paid: %d coins. You have %d coins and %d bread left.\nSuspicion %d of %d%s, rampages %d of %d." % [
 		day_jobs, day_coins, day_bread, rent, Run.coins, Run.bread,
-		Run.suspicion, Balance.SUSPICION_LIMIT, (" (%d forgotten overnight)" % forgotten if forgotten > 0 else ""),
+		Run.suspicion, Balance.SUSPICION_LIMIT, note,
 		Run.rampages, Balance.RAMPAGE_LIMIT]
 	dusk_button.text = "Go to the night market" if Run.day < Balance.DAYS else "Face the last night"
 	dusk_panel.visible = true
@@ -575,7 +658,8 @@ func update_ui() -> void:
 	rampage_label.text = "Rampages %d/%d" % [Run.rampages, Balance.RAMPAGE_LIMIT]
 	timeline.now = clampf(elapsed / Balance.DAY_LENGTH, 0.0, 1.0)
 	timeline.visit_at = -1.0 if visit_state == "gone" else visit_time / Balance.DAY_LENGTH
-	timeline.visit_text = "Pastor (here)" if visit_state == "here" else "Pastor"
+	var who := "Pastor" if visit_number == 1 else "Pastor again"
+	timeline.visit_text = who + " (here)" if visit_state == "here" else who
 	timeline.queue_redraw()
 	farm_tab.text = "Farmstead !" if visit_state == "coming" or visit_state == "here" else "Farmstead"
 
@@ -600,34 +684,29 @@ func update_ui() -> void:
 				text += "\n%.1f s" % Run.job_time(order["job"])
 		slot_labels[i].text = text
 
-	# kratt status, figure and fuse
-	var tag := ""
+	# kratt status, figure and fuse (nothing is shown above the kratt itself)
 	if disguised:
 		status_label.text = "Disguised as a scarecrow. Not working!"
-		tag = "scarecrow"
+	elif current.is_empty() and not fuse_armed:
+		status_label.text = "Waiting for its first order. The fuse starts then."
 	elif current.is_empty():
 		status_label.text = "Idle! Give it an order."
-		tag = "idle!"
 	else:
 		var job_title: String = Balance.JOBS[current["job"]]["title"]
 		var spot_name: String = Balance.SPOTS[current["spot"]]["name"]
 		if current["phase"] == "travel":
 			status_label.text = "Walking to the %s" % spot_name.to_lower()
-			tag = "..."
 		elif Balance.SPOTS[current["spot"]]["far"]:
 			status_label.text = "Away: %s (%.0f s)" % [job_title, current["dur"] - current["work_t"]]
 		else:
 			status_label.text = "%s at the %s" % [job_title, spot_name.to_lower()]
-			tag = "%.1f s" % maxf(0.0, current["dur"] - current["work_t"])
-	kratt.set_tag(tag)
-	kratt.burning = not is_working()
+	kratt.burning = fuse_armed and not is_working()
 	kratt.heat = 1.0 - fuse / Balance.FUSE_MAX
 	kratt.working = is_working() and current["phase"] == "work"
-	kratt.progress = current["work_t"] / current["dur"] if kratt.working else -1.0
 	fuse_bar.max_value = Balance.FUSE_MAX
 	fuse_bar.value = fuse
 	fuse_label.text = "%d s" % ceili(fuse)
-	var burning_now := not is_working()
+	var burning_now := fuse_armed and not is_working()
 	if burning_now != fuse_burning_style:
 		fuse_burning_style = burning_now
 		var fill := StyleBoxFlat.new()
@@ -652,12 +731,6 @@ func update_ui() -> void:
 					info.append("#%d waiting" % (i + 1))
 		spots[id].set_info("\n".join(info))
 
-	# deck
-	var remaining: Array = []
-	for card in hand_box.get_children():
-		remaining.append(card.job)
-	remaining.append_array(draw_pile)
-	for order in shown:
-		remaining.append(order["job"])
-	deck_label.text = "Draw pile: %d\nPlayed today: %d\nWork in cards: ~%d s\nTime left: %d s" % [
-		draw_pile.size(), played.size(), roundi(Run.work_seconds(remaining)), roundi(left)]
+	# deck (endless: played cards are shuffled back in when the draw pile runs out)
+	deck_label.text = "Draw pile: %d\nPlayed today: %d\nDeck: %d cards, endless\nTime left: %d s" % [
+		draw_pile.size(), played.size(), Run.deck.size(), roundi(left)]
