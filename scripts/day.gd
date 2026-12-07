@@ -5,9 +5,19 @@ extends Control
 ## its idle fuse burns whenever it has nothing to do, and when the fuse runs out it goes on a
 ## rampage. The deck never runs out: played cards are shuffled back in when the draw pile is empty.
 ## Keep the kratt out of the pastor's sight while he visits, and pay the rent in the evening.
+## Day 1 is a quiet day with a long fuse and no pastor, and it starts with the tutorial
+## (scripts/day_tutorial.gd). Hold Shift to run the day faster.
 
 const Balance = preload("res://scripts/balance.gd")
 const CardScene = preload("res://scenes/card.tscn")
+const DayTutorial = preload("res://scripts/day_tutorial.gd")
+
+## The tutorial listens to these.
+signal card_played(job: String)
+signal job_finished(job: String)
+signal visit_warning(number: int)
+signal pastor_arrived
+signal pastor_answered
 
 const INK := Color(0.08, 0.07, 0.06)
 const ORANGE := Color(0.91, 0.35, 0.05)
@@ -52,7 +62,7 @@ var orders: Array = []           # waiting orders: {"job", "spot"}
 var current := {}                # order being done: {"job", "spot", "phase", "t", "travel", "work_t", "dur"}
 var elapsed := 0.0
 var running := false
-var fuse := Balance.FUSE_MAX
+var fuse := 0.0                  # idle seconds left before a rampage (Run.fuse_today() when full)
 var day_started := false         # the clock and the idle fuse only start with the day's first order
 var disguised := false
 var kratt_map := "barn"
@@ -60,6 +70,7 @@ var kratt_feet := Vector2.ZERO
 var kratt_spot := ""             # spot the kratt is standing at, "" while walking
 var walk := {}                   # {"legs": [{"map", "from", "to", "dur"}], "i", "t"}
 var visit_time := 60.0
+var pastor_today := true         # false on a quiet day (the first one): nobody visits
 var visit_state := "none"        # none -> coming -> here -> gone
 var visit_wait := 0.0
 var visit_leave := -1.0
@@ -73,6 +84,9 @@ var day_coins := 0
 var day_bread := 0
 var day_jobs := 0
 var day_suspicion := 0           # suspicion gained today; the village only forgets after a quiet day
+var fast := false                # Shift is held and the day is running faster
+var field_mowed_at := -1.0       # when the rye was last mown today (the field grows back)
+var tutorial: Node = null        # the tutorial, while one is running
 
 
 func _ready() -> void:
@@ -87,19 +101,35 @@ func _ready() -> void:
 	farm_tab.day = self
 	barn_tab.pressed.connect(show_map.bind("barn"))
 	farm_tab.pressed.connect(show_map.bind("farm"))
-	$Maps/BarnMap/DoorButton.pressed.connect(show_map.bind("farm"))
-	$Maps/FarmMap/BarnButton.pressed.connect(show_map.bind("barn"))
+	$Maps/BarnMap/Door.day = self       # the barn door leads out to the farmstead
+	$Maps/FarmMap/Barn.day = self       # the barn on the farmstead leads in
 	disguise_button.pressed.connect(toggle_disguise)
 	for i in option_buttons.size():
 		option_buttons[i].pressed.connect(choose_option.bind(i))
 	evening_button.pressed.connect(_on_evening_continue)
+	$Bottom/DeckPanel/HintLabel.text = "Drag a card onto the work spot it names. Hover a tab while dragging to switch screens. Hold Shift to speed up."
 	start_day()
+	if Run.day == 1 and Run.tutorial_wanted("day"):
+		start_tutorial("day")
+	elif pastor_today and Run.tutorial_wanted("pastor"):
+		start_tutorial("pastor")
+
+
+## Starts the first-day tutorial ("day") or the tips for the pastor's first visit ("pastor").
+func start_tutorial(kind: String) -> Node:
+	if tutorial != null:
+		tutorial.queue_free()
+	tutorial = DayTutorial.new()
+	tutorial.name = "Tutorial"
+	add_child(tutorial)
+	tutorial.start(self, kind)
+	return tutorial
 
 
 func start_day() -> void:
 	elapsed = 0.0
 	running = true
-	fuse = Balance.FUSE_MAX
+	fuse = Run.fuse_today()
 	day_started = false
 	orders.clear()
 	current = {}
@@ -110,7 +140,9 @@ func start_day() -> void:
 	day_bread = 0
 	day_jobs = 0
 	day_suspicion = 0
-	visit_time = Balance.VISIT_TIMES[clampi(Run.day - 1, 0, Balance.VISIT_TIMES.size() - 1)]
+	field_mowed_at = -1.0
+	visit_time = Run.visit_today()
+	pastor_today = visit_time >= 0.0
 	visit_state = "none"
 	visit_leave = -1.0
 	visit_number = 1
@@ -133,20 +165,35 @@ func start_day() -> void:
 	place_kratt("barn", spots["threshing_floor"].work_point())
 	kratt_spot = ""
 	show_map("barn")
-	show_banner("Day %d of %d. Rent in the evening: %d coins. The day starts with your first order." % [Run.day, Balance.DAYS, Run.rent_today()])
+	var quiet := "" if pastor_today else " A quiet day: nobody visits."
+	show_banner("Day %d of %d. Rent in the evening: %d coins. The day starts with your first order.%s" % [
+		Run.day, Balance.DAYS, Run.rent_today(), quiet])
 	update_ui()
 
 
 func _process(delta: float) -> void:
-	step(delta)
-
-
-## Advances the day by delta seconds. The tests call this directly.
-func step(delta: float) -> void:
+	var speed := time_speed()
+	fast = speed > 1
+	for i in speed:
+		step(delta)
 	if banner_time > 0.0:
 		banner_time -= delta
 		if banner_time <= 0.0:
 			banner.visible = false
+
+
+## How many times faster the day runs this frame: FAST_FORWARD while Shift (the "fast_forward"
+## action) is held, except while the pastor is waiting for an answer.
+func time_speed() -> int:
+	if not running or not Input.is_action_pressed("fast_forward"):
+		return 1
+	if visit_state == "here" and visit_leave < 0.0:
+		return 1
+	return Balance.FAST_FORWARD
+
+
+## Advances the day by delta seconds. The tests call this directly.
+func step(delta: float) -> void:
 	if not running:
 		return
 	if day_started:
@@ -217,7 +264,8 @@ func can_play_card(card: Variant, spot: Variant) -> bool:
 func play_card(card: Variant, spot: Variant) -> bool:
 	if not can_play_card(card, spot):
 		return false
-	orders.append({"job": card.job, "spot": spot.spot_id})
+	var job: String = card.job
+	orders.append({"job": job, "spot": spot.spot_id})
 	played.append(card.job)
 	discard.append(card.job)
 	day_started = true
@@ -225,6 +273,7 @@ func play_card(card: Variant, spot: Variant) -> bool:
 	card.queue_free()
 	draw_card()
 	update_ui()
+	card_played.emit(job)
 	return true
 
 
@@ -341,8 +390,11 @@ func finish_order() -> void:
 	popup(spot_id, ", ".join(bits))
 	for card in hand_box.get_children():
 		card.refresh()
+	if spot_id == "field":
+		field_mowed_at = elapsed
 	if data["suspicion"] > 0:
 		add_suspicion(data["suspicion"], data.get("rumor", "Someone noticed."))
+	job_finished.emit(job)
 
 
 func is_working() -> bool:
@@ -388,7 +440,7 @@ func update_fuse(delta: float) -> void:
 	if not day_started:
 		return
 	if is_working():
-		fuse = minf(Balance.FUSE_MAX, fuse + Balance.FUSE_REFILL * delta)
+		fuse = minf(Run.fuse_today(), fuse + Balance.FUSE_REFILL * delta)
 	else:
 		var rate := Balance.ROWAN_BURN if Run.has_charm("rowan") else 1.0
 		fuse -= delta * rate
@@ -397,7 +449,7 @@ func update_fuse(delta: float) -> void:
 
 
 func rampage() -> void:
-	fuse = Balance.FUSE_MAX
+	fuse = Run.fuse_today()
 	Run.rampages += 1
 	var choices: Array[String] = []
 	for id in spots:
@@ -460,6 +512,8 @@ func add_suspicion(amount: int, message: String) -> void:
 # ---------------- the pastor's visit ----------------
 
 func update_visit(delta: float) -> void:
+	if not pastor_today:
+		return
 	if visit_state == "none":
 		if elapsed >= visit_time - Balance.VISIT_WARNING:
 			visit_state = "coming"
@@ -467,6 +521,7 @@ func update_visit(delta: float) -> void:
 				show_banner("The pastor is coming up the road! Send the kratt somewhere far, or disguise it.")
 			else:
 				show_banner("The pastor is coming back for another look! Hide the kratt again.")
+			visit_warning.emit(visit_number)
 	elif visit_state == "coming":
 		if elapsed >= visit_time:
 			pastor_arrives()
@@ -496,6 +551,8 @@ func schedule_second_visit() -> void:
 	if visit_number != 1 or Run.suspicion < Balance.SUSPICION_WATCHFUL:
 		return
 	var at: float = Balance.SECOND_VISIT_TIMES[clampi(Run.day - 1, 0, Balance.SECOND_VISIT_TIMES.size() - 1)]
+	if at < 0.0:
+		return
 	at = maxf(at, elapsed + Balance.VISIT_WARNING + 3.0)
 	if at > Balance.DAY_LENGTH - 8.0:
 		return
@@ -525,6 +582,7 @@ func pastor_arrives() -> void:
 	if disguised:
 		line = "\"Good day! I was on my way to the manor. Is that a new scarecrow in your field?\""
 	dialogue_line.text = line
+	pastor_arrived.emit()
 	if not kratt_hidden():
 		pastor_sees_kratt()
 
@@ -564,6 +622,7 @@ func choose_option(index: int) -> void:
 	for button in option_buttons:
 		button.disabled = true
 	update_ui()
+	pastor_answered.emit()
 
 
 func pastor_leaves() -> void:
@@ -617,6 +676,20 @@ func _on_evening_continue() -> void:
 		get_tree().change_scene_to_file("res://scenes/ladder_night.tscn")
 
 
+## Which picture the rye field shows: half mown while the kratt is at it, cut when it's done,
+## then growing back ("" is the ripe field).
+func field_state() -> String:
+	if not current.is_empty() and current["spot"] == "field" and current.get("phase", "") == "work" and not disguised:
+		return "half" if current["work_t"] > current["dur"] * 0.5 else ""
+	if field_mowed_at >= 0.0:
+		var since := elapsed - field_mowed_at
+		if since < Balance.FIELD_REGROW:
+			return "cut"
+		if since < Balance.FIELD_REGROW * 2.0:
+			return "half"
+	return ""
+
+
 # ---------------- screen and HUD ----------------
 
 func show_map(id: String) -> void:
@@ -653,12 +726,15 @@ func update_ui() -> void:
 	var left := maxf(0.0, Balance.DAY_LENGTH - elapsed)
 	day_label.text = "Day %d of %d" % [Run.day, Balance.DAYS]
 	clock_label.text = "%d:%02d left today" % [floori(left / 60.0), floori(left) % 60]
+	if fast:
+		clock_label.text = "%d:%02d left   >> x%d" % [floori(left / 60.0), floori(left) % 60, Balance.FAST_FORWARD]
+	clock_label.modulate = Color(1.0, 0.62, 0.3) if fast else Color.WHITE
 	coins_label.text = "Coins %d\nrent %d tonight" % [Run.coins, Run.rent_today()]
 	bread_label.text = "Bread %d" % Run.bread
 	suspicion_label.text = "Suspicion %d/%d" % [Run.suspicion, Balance.SUSPICION_LIMIT]
 	rampage_label.text = "Rampages %d/%d" % [Run.rampages, Balance.RAMPAGE_LIMIT]
 	timeline.now = clampf(elapsed / Balance.DAY_LENGTH, 0.0, 1.0)
-	timeline.visit_at = -1.0 if visit_state == "gone" else visit_time / Balance.DAY_LENGTH
+	timeline.visit_at = -1.0 if visit_state == "gone" or not pastor_today else visit_time / Balance.DAY_LENGTH
 	var who := "Pastor" if visit_number == 1 else "Pastor again"
 	timeline.visit_text = who + " (here)" if visit_state == "here" else who
 	timeline.queue_redraw()
@@ -702,9 +778,9 @@ func update_ui() -> void:
 		else:
 			status_label.text = "%s at the %s" % [job_title, spot_name.to_lower()]
 	kratt.burning = day_started and not is_working()
-	kratt.heat = 1.0 - fuse / Balance.FUSE_MAX
+	kratt.heat = 1.0 - fuse / Run.fuse_today()
 	kratt.working = is_working() and current["phase"] == "work"
-	fuse_bar.max_value = Balance.FUSE_MAX
+	fuse_bar.max_value = Run.fuse_today()
 	fuse_bar.value = fuse
 	fuse_label.text = "%d s" % ceili(fuse)
 	var burning_now := day_started and not is_working()
@@ -715,6 +791,9 @@ func update_ui() -> void:
 		fuse_bar.add_theme_stylebox_override("fill", fill)
 	disguise_button.text = "Back to work" if disguised else "Disguise as scarecrow"
 	disguise_button.disabled = not running
+
+	if spots.has("field"):
+		spots["field"].set_state(field_state())
 
 	# what each work spot is doing
 	for id in spots:

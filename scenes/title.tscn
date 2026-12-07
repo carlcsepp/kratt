@@ -138,6 +138,24 @@ theme_override_styles/focus = SubResource("none")
 text = "HOW TO PLAY"
 flat = true
 
+[node name="TutorialButton" type="Button" parent="." unique_id=1407013710]
+layout_mode = 0
+offset_left = 361.0
+offset_top = 640.0
+offset_right = 541.0
+offset_bottom = 668.0
+tooltip_text = "Show the tutorial on the first day, the first pastor visit and the first night market."
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.86, 0.79, 0.69, 0.45)
+theme_override_colors/font_focus_color = Color(0.86, 0.79, 0.69, 0.45)
+theme_override_colors/font_pressed_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_colors/font_hover_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.89, 0.8, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/focus = SubResource("none")
+text = "TUTORIAL: ON"
+flat = true
+
 [node name="HowToOverlay" type="Control" parent="." unique_id=1169020767]
 visible = false
 layout_mode = 1
@@ -180,11 +198,11 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.86, 0.79, 0.69, 1)
 theme_override_font_sizes/font_size = 16
-text = "- Each day lasts 2 minutes, counted from your first card. Drag task cards from your hand onto the work spot they name, in the barn or out on the farmstead.
+text = "- Each day lasts 2 minutes, counted from your first card (hold Shift to speed it up). Drag task cards from your hand onto the work spot they name, in the barn or out on the farmstead.
 - The kratt holds 3 orders at most and works through them on its own. It gets 15% faster at every job it repeats, so it needs more and more work.
-- With nothing to do, its idle fuse burns. When the fuse runs out, it smashes a building and its cards. The third rampage kills you.
-- The pastor visits once a day (see the timeline). Send the kratt somewhere far, or disguise it as a scarecrow, which stops it working.
-- Pay the rent in the evening, then buy cards and charms at the night market. After day 4, order the ladder of bread."
+- With nothing to do, its idle fuse burns. When the fuse runs out, it smashes a building and its cards. The third rampage kills you. The fuse is long on the first day and shorter every day after.
+- From day 2 the pastor visits once a day (see the timeline). Send the kratt somewhere far, or disguise it as a scarecrow, which stops it working.
+- Pay the rent in the evening, then buy cards and charms at the night market. After day 5, order the ladder of bread."
 autowrap_mode = 3
 
 [node name="Proto" type="Label" parent="HowToOverlay/Panel/Box" unique_id=388925790]
@@ -218,6 +236,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 1.0
+offset_top = -1.0
+offset_right = 1.0
+offset_bottom = -1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2

@@ -24,6 +24,10 @@ func _ready() -> void:
 	await test_market()
 	await test_ladder()
 	await test_other_scenes()
+	await test_five_days()
+	await test_fast_forward()
+	await test_map_art()
+	await test_tutorial()
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -37,8 +41,10 @@ func check(ok: bool, what: String) -> void:
 		printerr("  FAIL  ", what)
 
 
-func new_day(seed_value: int) -> Node:
+## A fresh run on the given day: day 2 unless asked, since day 1 is the quiet tutorial day.
+func new_day(seed_value: int, day_number := 2) -> Node:
 	Run.new_run(seed_value)
+	Run.day = day_number
 	var day = load("res://scenes/day.tscn").instantiate()
 	add_child(day)
 	day.set_process(false)
@@ -141,8 +147,8 @@ func test_learning() -> void:
 func test_fuse_and_rampages() -> void:
 	print("idle fuse and rampages")
 	var day := new_day(3)
-	run_for(day, Balance.FUSE_MAX + 2.0)
-	check(Run.rampages == 0 and is_equal_approx(day.fuse, Balance.FUSE_MAX) and not day.kratt.burning,
+	run_for(day, Run.fuse_today() + 2.0)
+	check(Run.rampages == 0 and is_equal_approx(day.fuse, Run.fuse_today()) and not day.kratt.burning,
 		"the fuse waits for the day's first order")
 	check(day.elapsed == 0.0, "so does the day clock")
 	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
@@ -150,7 +156,7 @@ func test_fuse_and_rampages() -> void:
 	check(is_equal_approx(day.elapsed, 1.0), "the clock starts with the first card")
 	run_for(day, Balance.TRAVEL_SAME_MAP + Balance.JOBS["straws"]["time"] - 0.8)
 	check(day.current.is_empty() and Run.skill["straws"] == 1, "the first job is done")
-	run_for(day, Balance.FUSE_MAX - 1.0)
+	run_for(day, Run.fuse_today() - 1.0)
 	check(Run.rampages == 0 and day.fuse < 1.5 and day.kratt.burning, "after that the fuse burns while the kratt is idle")
 	run_for(day, 1.5)
 	check(Run.rampages == 1, "a rampage when the fuse runs out")
@@ -164,7 +170,7 @@ func test_fuse_and_rampages() -> void:
 		if Balance.JOBS[job]["spot"] == target:
 			check(not day.play_card(card_for(day, job), day.spots[target]), "no orders on a smashed spot")
 			break
-	run_for(day, Balance.FUSE_MAX * 2.0 + 1.0)
+	run_for(day, Run.fuse_today() * 2.0 + 1.0)
 	check(Run.rampages == Balance.RAMPAGE_LIMIT and Run.ended and not Run.won, "the third rampage ends the run")
 	await done(day)
 
@@ -408,3 +414,165 @@ func test_other_scenes() -> void:
 		await get_tree().process_frame
 		check(is_instance_valid(node) and node.is_inside_tree(), "%s opens" % path)
 		await done(node)
+
+
+func test_five_days() -> void:
+	print("five days, a quiet first day")
+	check(Balance.DAYS == 5 and Balance.RENT.size() == Balance.DAYS and Balance.FUSE_TIMES.size() == Balance.DAYS
+		and Balance.VISIT_TIMES.size() == Balance.DAYS and Balance.SECOND_VISIT_TIMES.size() == Balance.DAYS,
+		"five days, with rent, a fuse and visit times for each")
+	var shorter := true
+	for i in range(1, Balance.FUSE_TIMES.size()):
+		shorter = shorter and Balance.FUSE_TIMES[i] < Balance.FUSE_TIMES[i - 1]
+	check(shorter, "the idle fuse gets shorter every day")
+	var day := new_day(21, 1)
+	check(is_equal_approx(day.fuse, Balance.FUSE_TIMES[0]) and is_equal_approx(day.fuse_bar.max_value, Balance.FUSE_TIMES[0]),
+		"day 1 has the longest fuse")
+	check(not day.pastor_today and day.timeline.visit_at < 0.0, "nobody visits on day 1")
+	Run.suspicion = Balance.SUSPICION_WATCHFUL
+	Run.coins = 999
+	run_for(day, Balance.DAY_LENGTH + 1.0, true)
+	check(not day.running and day.visit_state == "none" and not day.pastor.visible,
+		"not even with high suspicion")
+	await done(day)
+	day = new_day(22, Balance.DAYS)
+	check(day.pastor_today and is_equal_approx(day.fuse, Balance.FUSE_TIMES[-1]),
+		"the last day has the pastor and the shortest fuse")
+	await done(day)
+
+
+func test_fast_forward() -> void:
+	print("fast forward")
+	var day := new_day(23)
+	day.visit_time = 9999.0
+	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
+	var before: float = day.elapsed
+	day._process(0.1)
+	check(is_equal_approx(day.elapsed - before, 0.1) and not day.fast, "normal speed without Shift")
+	Input.action_press("fast_forward")
+	before = day.elapsed
+	day._process(0.1)
+	check(is_equal_approx(day.elapsed - before, 0.1 * Balance.FAST_FORWARD) and day.fast,
+		"holding Shift runs the day %d times faster" % Balance.FAST_FORWARD)
+	check(day.clock_label.text.contains("x%d" % Balance.FAST_FORWARD), "and the clock shows it")
+	day.visit_state = "here"
+	day.visit_leave = -1.0
+	check(day.time_speed() == 1, "but not while the pastor waits for an answer")
+	day.visit_leave = 5.0
+	check(day.time_speed() == Balance.FAST_FORWARD, "once he has his answer it works again")
+	Input.action_release("fast_forward")
+	day.visit_state = "none"
+	await done(day)
+
+
+func test_tutorial() -> void:
+	print("tutorial")
+	Run.tutorials_seen = {}
+	var day := new_day(24, 1)
+	check(day.tutorial == null, "tutorials never start on their own in the tests")
+	var tut = day.start_tutorial("day")
+	await get_tree().process_frame
+	var overlay = tut.overlay
+	check(overlay.is_showing() and overlay.blocking and overlay.in_tour() and overlay.tour.size() == 7,
+		"day 1 starts with a 7-step tour of the screen")
+	var all_found := true
+	var covered := false
+	for i in overlay.tour.size():
+		await get_tree().process_frame
+		var rects: Array = overlay.target_rects()
+		all_found = all_found and rects.size() == overlay.tour[i]["targets"].size()
+		for r in rects:
+			covered = covered or overlay.box.get_global_rect().intersects(r)
+		overlay._on_next()
+	check(all_found, "every step of the tour highlights something on screen")
+	check(not covered, "the text box never covers what it points at")
+	check(tut.stage == "first_card" and overlay.is_showing() and not overlay.blocking and overlay.step_id == "first_card",
+		"then it asks for the first card and lets the mouse through")
+	check(not day.day_started and day.elapsed == 0.0, "the clock waited during the tour")
+	var card = tut.example_card()
+	day.play_card(card, day.spots[Balance.JOBS[card.job]["spot"]])
+	check(tut.stage == "tips" and Run.tutorials_seen.get("day", false) and overlay.step_id == "clock",
+		"the first card ends the tour and a tip says the clock is running")
+	run_for(day, 20.0)
+	await get_tree().process_frame
+	check(tut.tips_shown.has("learned") and tut.tips_shown.has("fuse"),
+		"tips when the kratt first learns a job and when its fuse first burns")
+	await done(day)
+
+	Run.tutorials_seen = {}
+	day = new_day(25, 1)
+	tut = day.start_tutorial("day")
+	await get_tree().process_frame
+	tut.overlay._on_skip()
+	check(not tut.overlay.is_showing() and not Run.tutorials_on() and tut.stage == "done",
+		"Skip tutorial turns all of the tutorial off")
+	await done(day)
+
+	Run.tutorials_seen = {}
+	day = new_day(26, 2)
+	tut = day.start_tutorial("pastor")
+	day.visit_time = 14.0
+	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
+	run_for(day, 3.0)
+	await get_tree().process_frame
+	check(tut.overlay.is_showing() and tut.overlay.step_id == "coming", "a tip when the pastor first comes up the road")
+	day.toggle_disguise()
+	run_for(day, 12.0)
+	check(day.visit_state == "here" and tut.overlay.step_id == "answer" and Run.tutorials_seen.get("pastor", false),
+		"and one when he first wants an answer")
+	day.choose_option(0)
+	check(not tut.overlay.is_showing(), "answering him closes it")
+	await done(day)
+
+	Run.tutorials_seen = {}
+	Run.new_run(27)
+	var market = load("res://scenes/market.tscn").instantiate()
+	add_child(market)
+	await get_tree().process_frame
+	var tour = market.start_tutorial()
+	await get_tree().process_frame
+	check(tour.is_showing() and tour.tour.size() == 4, "the first night market has a 4-step tour")
+	for i in 4:
+		await get_tree().process_frame
+		tour._on_next()
+	check(market.tutorial == null and Run.tutorials_seen.get("market", false), "finishing it marks it as seen")
+	await done(market)
+
+	Run.tutorials_seen = {}
+	var title = load("res://scenes/title.tscn").instantiate()
+	add_child(title)
+	await get_tree().process_frame
+	check(title.tutorial_button.text == "TUTORIAL: ON", "the title screen shows the tutorial is on")
+	title._toggle_tutorial()
+	check(title.tutorial_button.text == "TUTORIAL: OFF" and not Run.tutorials_on(), "and can turn it off")
+	title._toggle_tutorial()
+	check(Run.tutorials_on() and not Run.tutorials_seen.get("day", true), "and back on")
+	await done(title)
+	Run.tutorials_seen = {}
+
+
+func test_map_art() -> void:
+	print("map pictures")
+	var day := new_day(28)
+	var door = day.get_node("Maps/BarnMap/Door")
+	var barn = day.get_node("Maps/FarmMap/Barn")
+	door.pressed.emit()
+	check(day.shown_map == "farm", "clicking the barn door goes out to the farmstead")
+	barn.pressed.emit()
+	check(day.shown_map == "barn", "clicking the barn on the farmstead goes in")
+	check(barn.texture_click_mask != null and not barn.texture_click_mask.get_bitv(Vector2i(2, 2))
+		and barn.texture_click_mask.get_bitv(Vector2i(barn.size / 2.0)), "only the drawn part of the barn is clickable")
+	door._can_drop_data(Vector2.ZERO, {"type": "card"})
+	check(day.shown_map == "farm", "hovering the door while dragging a card switches screens too")
+	day.visit_time = 9999.0
+	var field = day.spots["field"]
+	day.play_card(card_for(day, "mow"), field)
+	run_for(day, Balance.TRAVEL_SAME_MAP + Balance.TRAVEL_OTHER_MAP + Run.job_time("mow") * 0.75)
+	check(field.state == "half", "the rye is half mown while the kratt is at it")
+	run_for(day, Run.job_time("mow"))
+	check(field.state == "cut", "and cut when it's done")
+	run_for(day, Balance.FIELD_REGROW)
+	check(field.state == "half", "then it grows back")
+	run_for(day, Balance.FIELD_REGROW)
+	check(field.state == "", "until it's ripe again")
+	await done(day)

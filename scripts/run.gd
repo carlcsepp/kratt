@@ -1,8 +1,11 @@
 extends Node
 ## Autoload "Run": the state of one run that survives scene changes
-## (day, coins, bread, suspicion, rampages, deck, the kratt's skills, charms).
+## (day, coins, bread, suspicion, rampages, deck, the kratt's skills, charms),
+## plus the few settings kept between runs (which tutorials the player has seen).
 
 const Balance = preload("res://scripts/balance.gd")
+const SETTINGS_PATH := "user://settings.cfg"
+const TUTORIALS := ["day", "pastor", "market"]   # first day, first pastor visit, first night market
 
 var day := 1
 var coins := 0
@@ -17,12 +20,68 @@ var won := false
 var ended := false
 var end_title := ""
 var end_reason := ""
-var testing := false            # set by the test scenes: no scene changes
+var testing := false            # set by the test scenes: no scene changes, no saved settings
 var rng := RandomNumberGenerator.new()
+var tutorials_seen := {}        # tutorial id -> true once shown or skipped (saved between runs)
 
 
 func _ready() -> void:
+	_add_fast_forward_key()
+	load_settings()
 	new_run()
+
+
+## Hold Shift to speed up the day. Added here unless the project's Input Map already has it.
+func _add_fast_forward_key() -> void:
+	if InputMap.has_action("fast_forward"):
+		return
+	InputMap.add_action("fast_forward")
+	var shift := InputEventKey.new()
+	shift.keycode = KEY_SHIFT
+	InputMap.action_add_event("fast_forward", shift)
+
+
+# ---------------- tutorials ----------------
+
+## True if this tutorial should still be shown. The tests never get tutorials on their own.
+func tutorial_wanted(id: String) -> bool:
+	return not testing and not tutorials_seen.get(id, false)
+
+
+func mark_tutorial_seen(id: String) -> void:
+	tutorials_seen[id] = true
+	save_settings()
+
+
+## "Skip tutorial" turns off every tutorial, and the title screen can turn them all back on.
+func set_tutorials_on(on: bool) -> void:
+	for id in TUTORIALS:
+		tutorials_seen[id] = not on
+	save_settings()
+
+
+func tutorials_on() -> bool:
+	for id in TUTORIALS:
+		if not tutorials_seen.get(id, false):
+			return true
+	return false
+
+
+func load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) != OK:
+		return
+	for id in TUTORIALS:
+		tutorials_seen[id] = bool(config.get_value("tutorials_seen", id, false))
+
+
+func save_settings() -> void:
+	if testing:
+		return
+	var config := ConfigFile.new()
+	for id in TUTORIALS:
+		config.set_value("tutorials_seen", id, tutorials_seen.get(id, false))
+	config.save(SETTINGS_PATH)
 
 
 func new_run(seed_value: int = -1) -> void:
@@ -58,6 +117,16 @@ func job_time(job: String) -> float:
 
 func rent_today() -> int:
 	return Balance.RENT[clampi(day - 1, 0, Balance.RENT.size() - 1)]
+
+
+## Seconds the kratt can idle today before it rampages (long on day 1, shorter every day).
+func fuse_today() -> float:
+	return Balance.FUSE_TIMES[clampi(day - 1, 0, Balance.FUSE_TIMES.size() - 1)]
+
+
+## Seconds into today when the pastor comes, or -1 if he doesn't come today.
+func visit_today() -> float:
+	return Balance.VISIT_TIMES[clampi(day - 1, 0, Balance.VISIT_TIMES.size() - 1)]
 
 
 func ladder_bread() -> int:

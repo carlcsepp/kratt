@@ -6,10 +6,44 @@
 [ext_resource type="PackedScene" path="res://scenes/pastor.tscn" id="4_pastor"]
 [ext_resource type="Script" uid="uid://esqrxb3iafvd" path="res://scripts/tab_button.gd" id="5_tab_button"]
 [ext_resource type="Script" uid="uid://cm1pfhclc06f7" path="res://scripts/timeline.gd" id="6_timeline"]
-[ext_resource type="Theme" path="res://ui/folk_theme.tres" id="7_folk"]
-[ext_resource type="Texture2D" path="res://art/folk/barn_floor.png" id="8_barn_floor"]
-[ext_resource type="Texture2D" path="res://art/folk/farmstead.png" id="9_farmstead"]
-[ext_resource type="Texture2D" path="res://art/folk/top_bar.png" id="10_top_bar"]
+[ext_resource type="Theme" uid="uid://dx45px02y6of8" path="res://ui/folk_theme.tres" id="7_folk"]
+[ext_resource type="Texture2D" uid="uid://bti5bbhttxrbv" path="res://art/folk/farmstead.png" id="9_farmstead"]
+[ext_resource type="Texture2D" uid="uid://b0mlhjbg8go2" path="res://art/folk/top_bar.png" id="10_top_bar"]
+[ext_resource type="Texture2D" uid="uid://cje2wxe1m037h" path="res://art/handdrawn/barn_background.png" id="20_barn_bg"]
+[ext_resource type="Texture2D" uid="uid://bf1d776koxu6u" path="res://art/handdrawn/oven.png" id="21_oven"]
+[ext_resource type="Texture2D" uid="uid://b4bfrlcrng66m" path="res://art/handdrawn/threshing_floor.png" id="22_threshing"]
+[ext_resource type="Texture2D" uid="uid://b60mngy4japbu" path="res://art/handdrawn/hay_pile.png" id="23_hay"]
+[ext_resource type="Texture2D" uid="uid://l0f75g2tuxiq" path="res://art/handdrawn/workbench.png" id="24_workbench"]
+[ext_resource type="Texture2D" uid="uid://bffup1ej1gb8b" path="res://art/handdrawn/woodpile.png" id="25_woodpile"]
+[ext_resource type="Texture2D" uid="uid://0h344imou5op" path="res://art/handdrawn/well.png" id="26_well"]
+[ext_resource type="Texture2D" uid="uid://blxy1wgsgb0oh" path="res://art/handdrawn/rye_full.png" id="28_rye_full"]
+[ext_resource type="Texture2D" uid="uid://yiocja5dwsi5" path="res://art/handdrawn/rye_half.png" id="29_rye_half"]
+[ext_resource type="Texture2D" uid="uid://cfaderw37xryu" path="res://art/handdrawn/rye_cut.png" id="30_rye_cut"]
+[ext_resource type="Texture2D" uid="uid://cmaohba5qicg1" path="res://art/folk/barn_outside.png" id="31_barn_outside"]
+[ext_resource type="Texture2D" uid="uid://c1ymp27i64xfr" path="res://art/handdrawn/lantern.png" id="32_lantern"]
+[ext_resource type="Texture2D" uid="uid://b0ncug2jr0teq" path="res://art/handdrawn/sack.png" id="35_sack"]
+[ext_resource type="Texture2D" uid="uid://bnlel01lcpbog" path="res://art/handdrawn/crate.png" id="36_crate"]
+[ext_resource type="Texture2D" uid="uid://b6mjtk41lf7rw" path="res://art/handdrawn/rocks.png" id="37_rocks"]
+[ext_resource type="Texture2D" uid="uid://cjk3yyhtpst8x" path="res://art/handdrawn/pitchfork.png" id="38_pitchfork"]
+[ext_resource type="Texture2D" uid="uid://227m05mkpasa" path="res://art/handdrawn/barn_door_inside.png" id="40_door"]
+[ext_resource type="Script" uid="uid://c86s0t6eu4j33" path="res://scripts/map_exit.gd" id="41_map_exit"]
+[ext_resource type="Script" uid="uid://c0efao6be2x3i" path="res://scripts/prop.gd" id="42_prop"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_oivs0"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_27dsc"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jmay4"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2ks6k"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jmd6i"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xigqx"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wmhmh"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_olivs"]
 
 [sub_resource type="StyleBoxTexture" id="top_bar"]
 texture = ExtResource("10_top_bar")
@@ -85,91 +119,113 @@ offset_right = 1280.0
 offset_bottom = 414.0
 mouse_filter = 2
 
-[node name="Backdrop" type="TextureRect" parent="Maps/BarnMap"]
+[node name="Backdrop" type="TextureRect" parent="Maps/BarnMap" unique_id=582352688]
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 414.0
 mouse_filter = 2
-texture = ExtResource("8_barn_floor")
+texture = ExtResource("20_barn_bg")
 
 [node name="WallLabel" type="Label" parent="Maps/BarnMap" unique_id=234288936]
-theme = ExtResource("7_folk")
 layout_mode = 0
 offset_left = 24.0
 offset_top = 8.0
 offset_right = 900.0
 offset_bottom = 38.0
+theme = ExtResource("7_folk")
 theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_font_sizes/font_size = 18
 text = "THE BARN   the kratt lives and works here"
 
+[node name="Lantern" type="Control" parent="Maps/BarnMap" unique_id=1446403406]
+anchors_preset = 0
+offset_left = 2.0
+offset_top = 62.0
+offset_right = 52.0
+offset_bottom = 140.0
+mouse_filter = 2
+script = ExtResource("42_prop")
+texture = ExtResource("32_lantern")
+shadow = 0.0
+
+[node name="Crate" type="Control" parent="Maps/BarnMap" unique_id=889850100]
+anchors_preset = 0
+offset_left = 916.0
+offset_top = 362.0
+offset_right = 969.0
+offset_bottom = 410.0
+mouse_filter = 2
+script = ExtResource("42_prop")
+texture = ExtResource("36_crate")
+
+[node name="Sack" type="Control" parent="Maps/BarnMap" unique_id=1485228260]
+anchors_preset = 0
+offset_left = 282.0
+offset_top = 348.0
+offset_right = 331.0
+offset_bottom = 400.0
+mouse_filter = 2
+script = ExtResource("42_prop")
+texture = ExtResource("35_sack")
+
 [node name="Oven" parent="Maps/BarnMap" unique_id=1255714000 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 40.0
-offset_top = 70.0
-offset_right = 290.0
-offset_bottom = 196.0
+offset_left = 49.0
+offset_top = 118.0
+offset_right = 263.0
+offset_bottom = 330.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_oivs0")
 spot_id = "oven"
-
-[node name="Fire" type="ColorRect" parent="Maps/BarnMap/Oven" unique_id=618942820]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 70.0
-offset_right = 120.0
-offset_bottom = 112.0
-mouse_filter = 2
-color = Color(0.91, 0.35, 0.05, 1)
-
-[node name="FireLabel" type="Label" parent="Maps/BarnMap/Oven/Fire" unique_id=984814443]
-layout_mode = 0
-offset_top = 8.0
-offset_right = 104.0
-offset_bottom = 34.0
-theme_override_colors/font_color = Color(0.945, 0.925, 0.875, 1)
-theme_override_font_sizes/font_size = 14
-text = "fire"
-horizontal_alignment = 1
+art = ExtResource("21_oven")
 
 [node name="ThreshingFloor" parent="Maps/BarnMap" unique_id=1742608074 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 440.0
-offset_top = 120.0
-offset_right = 840.0
-offset_bottom = 300.0
+offset_left = 367.0
+offset_top = 206.0
+offset_right = 873.0
+offset_bottom = 400.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_27dsc")
 spot_id = "threshing_floor"
+art = ExtResource("22_threshing")
+shadow = 0.35
 
 [node name="HayPile" parent="Maps/BarnMap" unique_id=851839067 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 980.0
-offset_top = 70.0
-offset_right = 1240.0
-offset_bottom = 186.0
+offset_left = 907.0
+offset_top = 92.0
+offset_right = 1107.0
+offset_bottom = 246.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_jmay4")
 spot_id = "hay_pile"
+art = ExtResource("23_hay")
 
 [node name="Workbench" parent="Maps/BarnMap" unique_id=1998774320 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 980.0
-offset_top = 274.0
-offset_right = 1240.0
-offset_bottom = 394.0
+offset_left = 1065.0
+offset_top = 272.0
+offset_right = 1245.0
+offset_bottom = 410.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_2ks6k")
 spot_id = "workbench"
+art = ExtResource("24_workbench")
 
-[node name="DoorButton" type="Button" parent="Maps/BarnMap" unique_id=926295883]
-theme = ExtResource("7_folk")
+[node name="Door" type="TextureButton" parent="Maps/BarnMap" unique_id=706801288]
 layout_mode = 0
-offset_left = 1110.0
-offset_top = 194.0
-offset_right = 1264.0
-offset_bottom = 254.0
-theme_override_font_sizes/font_size = 15
-text = "Farmstead ->"
+offset_left = 1160.0
+offset_top = 104.0
+offset_right = 1278.0
+offset_bottom = 204.0
+tooltip_text = "Out to the farmstead"
+texture_normal = ExtResource("40_door")
+script = ExtResource("41_map_exit")
+map_id = "farm"
 
 [node name="ExitPoint" type="Control" parent="Maps/BarnMap" unique_id=1129517305]
 anchors_preset = 0
-offset_left = 1250.0
-offset_top = 250.0
-offset_right = 1251.0
-offset_bottom = 251.0
+offset_left = 1219.0
+offset_top = 210.0
+offset_right = 1220.0
+offset_bottom = 211.0
 mouse_filter = 2
 
 [node name="Kratt" parent="Maps/BarnMap" unique_id=658332574 instance=ExtResource("3_kratt")]
@@ -185,7 +241,7 @@ offset_right = 1280.0
 offset_bottom = 414.0
 mouse_filter = 2
 
-[node name="Backdrop" type="TextureRect" parent="Maps/FarmMap"]
+[node name="Backdrop" type="TextureRect" parent="Maps/FarmMap" unique_id=621848273]
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 414.0
@@ -193,119 +249,116 @@ mouse_filter = 2
 texture = ExtResource("9_farmstead")
 
 [node name="ForestLabel" type="Label" parent="Maps/FarmMap" unique_id=155583465]
-theme = ExtResource("7_folk")
 layout_mode = 0
 offset_left = 24.0
 offset_top = 12.0
 offset_right = 480.0
 offset_bottom = 40.0
+theme = ExtResource("7_folk")
 theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_font_sizes/font_size = 18
 text = "FOREST   far jobs keep the kratt out of sight"
 
+[node name="BarnShadow" type="Control" parent="Maps/FarmMap" unique_id=2111348675]
+anchors_preset = 0
+offset_left = 4.0
+offset_top = 280.0
+offset_right = 316.0
+offset_bottom = 306.0
+mouse_filter = 2
+script = ExtResource("42_prop")
+
+[node name="Barn" type="TextureButton" parent="Maps/FarmMap" unique_id=329471646]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 71.0
+offset_right = 311.0
+offset_bottom = 300.0
+tooltip_text = "Into the barn"
+texture_normal = ExtResource("31_barn_outside")
+script = ExtResource("41_map_exit")
+
+[node name="Rocks" type="Control" parent="Maps/FarmMap" unique_id=37899839]
+anchors_preset = 0
+offset_left = 520.0
+offset_top = 256.0
+offset_right = 573.0
+offset_bottom = 297.0
+mouse_filter = 2
+script = ExtResource("42_prop")
+texture = ExtResource("37_rocks")
+
+[node name="Pitchfork" type="Control" parent="Maps/FarmMap" unique_id=963157904]
+anchors_preset = 0
+offset_left = 586.0
+offset_top = 318.0
+offset_right = 622.0
+offset_bottom = 404.0
+rotation = 0.17
+pivot_offset = Vector2(18, 86)
+mouse_filter = 2
+script = ExtResource("42_prop")
+texture = ExtResource("38_pitchfork")
+
 [node name="Forest" parent="Maps/FarmMap" unique_id=2130499449 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 560.0
-offset_top = 54.0
-offset_right = 830.0
-offset_bottom = 144.0
+offset_right = 1280.0
+offset_bottom = 74.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_jmd6i")
 spot_id = "forest"
-
-[node name="BarnLabel" type="Label" parent="Maps/FarmMap" unique_id=1578932893]
-theme = ExtResource("7_folk")
-layout_mode = 0
-offset_left = 20.0
-offset_top = 112.0
-offset_right = 300.0
-offset_bottom = 144.0
-theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
-theme_override_font_sizes/font_size = 26
-text = "BARN"
-horizontal_alignment = 1
-
-[node name="BarnButton" type="Button" parent="Maps/FarmMap" unique_id=1552521233]
-theme = ExtResource("7_folk")
-layout_mode = 0
-offset_left = 50.0
-offset_top = 230.0
-offset_right = 270.0
-offset_bottom = 276.0
-theme_override_font_sizes/font_size = 15
-text = "<- Go into the barn"
+background = true
+stand_at = Vector2(670, 76)
 
 [node name="BarnDoorPoint" type="Control" parent="Maps/FarmMap" unique_id=2011647578]
 anchors_preset = 0
-offset_left = 300.0
-offset_top = 290.0
-offset_right = 301.0
-offset_bottom = 291.0
+offset_left = 160.0
+offset_top = 300.0
+offset_right = 161.0
+offset_bottom = 301.0
 mouse_filter = 2
 
 [node name="Well" parent="Maps/FarmMap" unique_id=1973237283 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 340.0
-offset_top = 150.0
-offset_right = 560.0
-offset_bottom = 262.0
+offset_left = 327.0
+offset_top = 132.0
+offset_right = 503.0
+offset_bottom = 242.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_xigqx")
 spot_id = "well"
+art = ExtResource("26_well")
 
 [node name="Woodpile" parent="Maps/FarmMap" unique_id=13366260 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 340.0
-offset_top = 280.0
-offset_right = 580.0
-offset_bottom = 396.0
+offset_left = 333.0
+offset_top = 322.0
+offset_right = 479.0
+offset_bottom = 410.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_wmhmh")
 spot_id = "woodpile"
+art = ExtResource("25_woodpile")
 
 [node name="Field" parent="Maps/FarmMap" unique_id=1811904306 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 840.0
-offset_top = 100.0
-offset_right = 1262.0
-offset_bottom = 324.0
+offset_left = 848.0
+offset_top = 150.0
+offset_right = 1268.0
+offset_bottom = 332.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_olivs")
 spot_id = "field"
-
-[node name="PostLabel" type="Label" parent="Maps/FarmMap" unique_id=2022097694]
-layout_mode = 0
-offset_left = 880.0
-offset_top = 300.0
-offset_right = 1060.0
-offset_bottom = 322.0
-theme_override_colors/font_color = Color(0.55, 0.53, 0.5, 1)
-theme_override_font_sizes/font_size = 12
-text = "scarecrow post"
-horizontal_alignment = 1
+art = ExtResource("28_rye_full")
+art_states = {
+"cut": ExtResource("30_rye_cut"),
+"half": ExtResource("29_rye_half")
+}
+shadow = 0.0
 
 [node name="ScarecrowPoint" type="Control" parent="Maps/FarmMap" unique_id=470595908]
 anchors_preset = 0
-offset_left = 970.0
+offset_left = 1004.0
 offset_top = 300.0
-offset_right = 971.0
+offset_right = 1005.0
 offset_bottom = 301.0
 mouse_filter = 2
-
-[node name="RoadLabel" type="Label" parent="Maps/FarmMap" unique_id=256535680]
-theme = ExtResource("7_folk")
-layout_mode = 0
-offset_left = 860.0
-offset_top = 352.0
-offset_right = 1270.0
-offset_bottom = 376.0
-theme_override_colors/font_color = Color(0.82, 0.74, 0.6, 1)
-theme_override_font_sizes/font_size = 16
-text = "road to the village and the manor ->"
-horizontal_alignment = 2
-
-[node name="GateLabel" type="Label" parent="Maps/FarmMap" unique_id=784772059]
-theme = ExtResource("7_folk")
-layout_mode = 0
-offset_left = 596.0
-offset_top = 290.0
-offset_right = 660.0
-offset_bottom = 310.0
-theme_override_colors/font_color = Color(0.82, 0.74, 0.6, 1)
-theme_override_font_sizes/font_size = 15
-text = "gate"
 
 [node name="Pastor" parent="Maps/FarmMap" unique_id=1975598268 instance=ExtResource("4_pastor")]
 visible = false
@@ -319,8 +372,8 @@ offset_bottom = 396.0
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 56.0
-theme_override_styles/panel = SubResource("top_bar")
 theme = ExtResource("7_folk")
+theme_override_styles/panel = SubResource("top_bar")
 
 [node name="DayLabel" type="Label" parent="TopBar" unique_id=1781345887]
 layout_mode = 0
@@ -726,12 +779,12 @@ offset_left = 430.0
 offset_top = 58.0
 offset_right = 1264.0
 offset_bottom = 106.0
+theme = ExtResource("7_folk")
+theme_type_variation = &"ParchmentStrip"
 theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
-theme = ExtResource("7_folk")
-theme_type_variation = &"ParchmentStrip"
 
 [node name="Evening" type="Panel" parent="." unique_id=423097354]
 visible = false

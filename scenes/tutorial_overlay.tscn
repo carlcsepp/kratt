@@ -1,0 +1,81 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/tutorial_overlay.gd" id="1_script"]
+[ext_resource type="Shader" path="res://ui/spotlight.gdshader" id="2_shader"]
+[ext_resource type="Theme" path="res://ui/folk_theme.tres" id="3_theme"]
+[ext_resource type="Texture2D" path="res://art/folk/parchment_small.png" id="4_paper"]
+
+[sub_resource type="ShaderMaterial" id="spotlight_material"]
+shader = ExtResource("2_shader")
+
+[sub_resource type="StyleBoxTexture" id="paper"]
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+texture = ExtResource("4_paper")
+texture_margin_left = 26.0
+texture_margin_top = 26.0
+texture_margin_right = 26.0
+texture_margin_bottom = 26.0
+
+[node name="TutorialOverlay" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_script")
+
+[node name="Spotlight" type="ColorRect" parent="."]
+material = SubResource("spotlight_material")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Box" type="PanelContainer" parent="."]
+offset_left = 405.0
+offset_top = 260.0
+offset_right = 875.0
+offset_bottom = 400.0
+theme = ExtResource("3_theme")
+theme_override_styles/panel = SubResource("paper")
+
+[node name="VBox" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Text" type="Label" parent="Box/VBox"]
+custom_minimum_size = Vector2(422, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.12, 0.06, 1)
+theme_override_font_sizes/font_size = 19
+text = "Tutorial text"
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Box/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Counter" type="Label" parent="Box/VBox/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.42, 0.29, 0.18, 1)
+theme_override_font_sizes/font_size = 15
+text = "1 / 7"
+vertical_alignment = 1
+
+[node name="Skip" type="Button" parent="Box/VBox/Buttons"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.25, 0.13, 1)
+theme_override_colors/font_hover_color = Color(0.66, 0.3, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.66, 0.3, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.4, 0.25, 0.13, 1)
+theme_override_font_sizes/font_size = 16
+text = "Skip tutorial"
+flat = true
+
+[node name="Next" type="Button" parent="Box/VBox/Buttons"]
+custom_minimum_size = Vector2(104, 40)
+layout_mode = 2
+theme_type_variation = &"WoodButton"
+text = "Next"

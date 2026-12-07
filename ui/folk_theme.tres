@@ -3,6 +3,12 @@
 [ext_resource type="FontFile" uid="uid://cbrdhw6m5361w" path="res://art/folk/im_fell_english.ttf" id="1_fell"]
 [ext_resource type="Texture2D" uid="uid://s0im5do30at2" path="res://art/folk/parchment_panel.png" id="2_panel"]
 [ext_resource type="Texture2D" uid="uid://bfe817nvtraqc" path="res://art/folk/parchment_small.png" id="3_small"]
+[ext_resource type="Texture2D" uid="uid://grgqrjm1sp81" path="res://art/handdrawn/wood_button_normal.png" id="4_wood_normal"]
+[ext_resource type="Texture2D" uid="uid://cubdgae20qbd6" path="res://art/handdrawn/wood_button_hover.png" id="5_wood_hover"]
+[ext_resource type="Texture2D" uid="uid://clj0irstgbgfc" path="res://art/handdrawn/wood_button_pressed.png" id="6_wood_pressed"]
+[ext_resource type="Texture2D" uid="uid://2vg5rmh52j6y" path="res://art/handdrawn/wood_button_small_normal.png" id="7_wood_small_normal"]
+[ext_resource type="Texture2D" uid="uid://crlvu2jlyo58v" path="res://art/handdrawn/wood_button_small_hover.png" id="8_wood_small_hover"]
+[ext_resource type="Texture2D" uid="uid://b8b1ygbgar5ei" path="res://art/handdrawn/wood_button_small_pressed.png" id="9_wood_small_pressed"]
 
 [sub_resource type="StyleBoxFlat" id="button_disabled"]
 content_margin_left = 14.0
@@ -104,6 +110,96 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.55, 0.42, 0.28, 1)
 
+[sub_resource type="StyleBoxTexture" id="wood_disabled"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+texture = ExtResource("4_wood_normal")
+texture_margin_left = 17.0
+texture_margin_top = 17.0
+texture_margin_right = 17.0
+texture_margin_bottom = 17.0
+modulate_color = Color(0.62, 0.58, 0.54, 0.75)
+
+[sub_resource type="StyleBoxTexture" id="wood_hover"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+texture = ExtResource("5_wood_hover")
+texture_margin_left = 17.0
+texture_margin_top = 17.0
+texture_margin_right = 17.0
+texture_margin_bottom = 17.0
+
+[sub_resource type="StyleBoxTexture" id="wood_pressed"]
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 5.0
+texture = ExtResource("6_wood_pressed")
+texture_margin_left = 17.0
+texture_margin_top = 17.0
+texture_margin_right = 17.0
+texture_margin_bottom = 17.0
+
+[sub_resource type="StyleBoxTexture" id="wood_normal"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+texture = ExtResource("4_wood_normal")
+texture_margin_left = 17.0
+texture_margin_top = 17.0
+texture_margin_right = 17.0
+texture_margin_bottom = 17.0
+
+[sub_resource type="StyleBoxTexture" id="wood_small_disabled"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+texture = ExtResource("7_wood_small_normal")
+texture_margin_left = 11.0
+texture_margin_top = 11.0
+texture_margin_right = 11.0
+texture_margin_bottom = 11.0
+modulate_color = Color(0.62, 0.58, 0.54, 0.75)
+
+[sub_resource type="StyleBoxTexture" id="wood_small_hover"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+texture = ExtResource("8_wood_small_hover")
+texture_margin_left = 11.0
+texture_margin_top = 11.0
+texture_margin_right = 11.0
+texture_margin_bottom = 11.0
+
+[sub_resource type="StyleBoxTexture" id="wood_small_pressed"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+texture = ExtResource("9_wood_small_pressed")
+texture_margin_left = 11.0
+texture_margin_top = 11.0
+texture_margin_right = 11.0
+texture_margin_bottom = 11.0
+
+[sub_resource type="StyleBoxTexture" id="wood_small_normal"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+texture = ExtResource("7_wood_small_normal")
+texture_margin_left = 11.0
+texture_margin_top = 11.0
+texture_margin_right = 11.0
+texture_margin_bottom = 11.0
+
 [resource]
 default_font = ExtResource("1_fell")
 default_font_size = 18
@@ -134,3 +230,18 @@ ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
 TooltipLabel/colors/font_color = Color(0.9, 0.82, 0.68, 1)
 TooltipPanel/styles/panel = SubResource("tooltip")
+WoodButton/base_type = &"Button"
+WoodButton/styles/disabled = SubResource("wood_disabled")
+WoodButton/styles/focus = SubResource("focus")
+WoodButton/styles/hover = SubResource("wood_hover")
+WoodButton/styles/hover_pressed = SubResource("wood_pressed")
+WoodButton/styles/normal = SubResource("wood_normal")
+WoodButton/styles/pressed = SubResource("wood_pressed")
+WoodButtonSmall/base_type = &"Button"
+WoodButtonSmall/font_sizes/font_size = 14
+WoodButtonSmall/styles/disabled = SubResource("wood_small_disabled")
+WoodButtonSmall/styles/focus = SubResource("focus")
+WoodButtonSmall/styles/hover = SubResource("wood_small_hover")
+WoodButtonSmall/styles/hover_pressed = SubResource("wood_small_pressed")
+WoodButtonSmall/styles/normal = SubResource("wood_small_normal")
+WoodButtonSmall/styles/pressed = SubResource("wood_small_pressed")
