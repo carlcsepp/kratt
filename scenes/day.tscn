@@ -21,8 +21,6 @@
 [ext_resource type="Texture2D" uid="uid://cfaderw37xryu" path="res://art/handdrawn/rye_cut.png" id="30_rye_cut"]
 [ext_resource type="Texture2D" uid="uid://cmaohba5qicg1" path="res://art/folk/barn_outside.png" id="31_barn_outside"]
 [ext_resource type="Texture2D" uid="uid://c1ymp27i64xfr" path="res://art/handdrawn/lantern.png" id="32_lantern"]
-[ext_resource type="Texture2D" uid="uid://b0ncug2jr0teq" path="res://art/handdrawn/sack.png" id="35_sack"]
-[ext_resource type="Texture2D" uid="uid://bnlel01lcpbog" path="res://art/handdrawn/crate.png" id="36_crate"]
 [ext_resource type="Texture2D" uid="uid://b6mjtk41lf7rw" path="res://art/handdrawn/rocks.png" id="37_rocks"]
 [ext_resource type="Texture2D" uid="uid://cjk3yyhtpst8x" path="res://art/handdrawn/pitchfork.png" id="38_pitchfork"]
 [ext_resource type="Texture2D" uid="uid://227m05mkpasa" path="res://art/handdrawn/barn_door_inside.png" id="40_door"]
@@ -139,34 +137,14 @@ text = "THE BARN   the kratt lives and works here"
 
 [node name="Lantern" type="Control" parent="Maps/BarnMap" unique_id=1446403406]
 anchors_preset = 0
-offset_left = 2.0
-offset_top = 62.0
-offset_right = 52.0
-offset_bottom = 140.0
+offset_left = 757.0
+offset_top = 28.0
+offset_right = 831.0
+offset_bottom = 159.0
 mouse_filter = 2
 script = ExtResource("42_prop")
 texture = ExtResource("32_lantern")
 shadow = 0.0
-
-[node name="Crate" type="Control" parent="Maps/BarnMap" unique_id=889850100]
-anchors_preset = 0
-offset_left = 916.0
-offset_top = 362.0
-offset_right = 969.0
-offset_bottom = 410.0
-mouse_filter = 2
-script = ExtResource("42_prop")
-texture = ExtResource("36_crate")
-
-[node name="Sack" type="Control" parent="Maps/BarnMap" unique_id=1485228260]
-anchors_preset = 0
-offset_left = 282.0
-offset_top = 348.0
-offset_right = 331.0
-offset_bottom = 400.0
-mouse_filter = 2
-script = ExtResource("42_prop")
-texture = ExtResource("35_sack")
 
 [node name="Oven" parent="Maps/BarnMap" unique_id=1255714000 instance=ExtResource("2_work_spot")]
 layout_mode = 0
@@ -236,6 +214,7 @@ offset_right = 664.0
 offset_bottom = 266.0
 
 [node name="FarmMap" type="Control" parent="Maps" unique_id=26300170]
+visible = false
 anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 414.0
@@ -280,10 +259,10 @@ script = ExtResource("41_map_exit")
 
 [node name="Rocks" type="Control" parent="Maps/FarmMap" unique_id=37899839]
 anchors_preset = 0
-offset_left = 520.0
-offset_top = 256.0
-offset_right = 573.0
-offset_bottom = 297.0
+offset_left = 802.0
+offset_top = 287.0
+offset_right = 847.0
+offset_bottom = 331.0
 mouse_filter = 2
 script = ExtResource("42_prop")
 texture = ExtResource("37_rocks")
@@ -329,10 +308,10 @@ art = ExtResource("26_well")
 
 [node name="Woodpile" parent="Maps/FarmMap" unique_id=13366260 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 333.0
-offset_top = 322.0
-offset_right = 479.0
-offset_bottom = 410.0
+offset_left = 280.0
+offset_top = 292.0
+offset_right = 407.0
+offset_bottom = 385.0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_wmhmh")
 spot_id = "woodpile"
 art = ExtResource("25_woodpile")

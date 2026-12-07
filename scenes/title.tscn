@@ -205,13 +205,6 @@ text = "- Each day lasts 2 minutes, counted from your first card (hold Shift to 
 - Pay the rent in the evening, then buy cards and charms at the night market. After day 5, order the ladder of bread."
 autowrap_mode = 3
 
-[node name="Proto" type="Label" parent="HowToOverlay/Panel/Box" unique_id=388925790]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.5, 0.45, 1)
-theme_override_font_sizes/font_size = 13
-text = "Low-fi prototype of the gameplay loop"
-horizontal_alignment = 1
-
 [node name="CloseButton" type="Button" parent="HowToOverlay/Panel/Box" unique_id=227568221]
 custom_minimum_size = Vector2(160, 40)
 layout_mode = 2
