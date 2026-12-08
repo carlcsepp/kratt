@@ -21,11 +21,16 @@
 [ext_resource type="Texture2D" uid="uid://cfaderw37xryu" path="res://art/handdrawn/rye_cut.png" id="30_rye_cut"]
 [ext_resource type="Texture2D" uid="uid://cmaohba5qicg1" path="res://art/folk/barn_outside.png" id="31_barn_outside"]
 [ext_resource type="Texture2D" uid="uid://c1ymp27i64xfr" path="res://art/handdrawn/lantern.png" id="32_lantern"]
-[ext_resource type="Texture2D" uid="uid://b6mjtk41lf7rw" path="res://art/handdrawn/rocks.png" id="37_rocks"]
 [ext_resource type="Texture2D" uid="uid://cjk3yyhtpst8x" path="res://art/handdrawn/pitchfork.png" id="38_pitchfork"]
 [ext_resource type="Texture2D" uid="uid://227m05mkpasa" path="res://art/handdrawn/barn_door_inside.png" id="40_door"]
 [ext_resource type="Script" uid="uid://c86s0t6eu4j33" path="res://scripts/map_exit.gd" id="41_map_exit"]
 [ext_resource type="Script" uid="uid://c0efao6be2x3i" path="res://scripts/prop.gd" id="42_prop"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_kci23"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_o47kb"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_g4q7k"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_oivs0"]
 
@@ -38,10 +43,6 @@
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jmd6i"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xigqx"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wmhmh"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_olivs"]
 
 [sub_resource type="StyleBoxTexture" id="top_bar"]
 texture = ExtResource("10_top_bar")
@@ -148,21 +149,21 @@ shadow = 0.0
 
 [node name="Oven" parent="Maps/BarnMap" unique_id=1255714000 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 49.0
-offset_top = 118.0
-offset_right = 263.0
-offset_bottom = 330.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_oivs0")
+offset_left = 20.0
+offset_top = -39.0
+offset_right = 287.0
+offset_bottom = 303.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_kci23")
 spot_id = "oven"
 art = ExtResource("21_oven")
 
 [node name="ThreshingFloor" parent="Maps/BarnMap" unique_id=1742608074 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 367.0
-offset_top = 206.0
-offset_right = 873.0
-offset_bottom = 400.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_27dsc")
+offset_left = 387.0
+offset_top = 177.0
+offset_right = 680.0
+offset_bottom = 295.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_o47kb")
 spot_id = "threshing_floor"
 art = ExtResource("22_threshing")
 shadow = 0.35
@@ -173,17 +174,17 @@ offset_left = 907.0
 offset_top = 92.0
 offset_right = 1107.0
 offset_bottom = 246.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_jmay4")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_g4q7k")
 spot_id = "hay_pile"
 art = ExtResource("23_hay")
 
 [node name="Workbench" parent="Maps/BarnMap" unique_id=1998774320 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 1065.0
-offset_top = 272.0
-offset_right = 1245.0
-offset_bottom = 410.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_2ks6k")
+offset_left = 1083.0
+offset_top = 270.0
+offset_right = 1263.0
+offset_bottom = 408.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_oivs0")
 spot_id = "workbench"
 art = ExtResource("24_workbench")
 
@@ -214,7 +215,6 @@ offset_right = 664.0
 offset_bottom = 266.0
 
 [node name="FarmMap" type="Control" parent="Maps" unique_id=26300170]
-visible = false
 anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 414.0
@@ -257,16 +257,6 @@ tooltip_text = "Into the barn"
 texture_normal = ExtResource("31_barn_outside")
 script = ExtResource("41_map_exit")
 
-[node name="Rocks" type="Control" parent="Maps/FarmMap" unique_id=37899839]
-anchors_preset = 0
-offset_left = 802.0
-offset_top = 287.0
-offset_right = 847.0
-offset_bottom = 331.0
-mouse_filter = 2
-script = ExtResource("42_prop")
-texture = ExtResource("37_rocks")
-
 [node name="Pitchfork" type="Control" parent="Maps/FarmMap" unique_id=963157904]
 anchors_preset = 0
 offset_left = 586.0
@@ -283,7 +273,7 @@ texture = ExtResource("38_pitchfork")
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 74.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_jmd6i")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_27dsc")
 spot_id = "forest"
 background = true
 stand_at = Vector2(670, 76)
@@ -298,31 +288,46 @@ mouse_filter = 2
 
 [node name="Well" parent="Maps/FarmMap" unique_id=1973237283 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 327.0
-offset_top = 132.0
-offset_right = 503.0
-offset_bottom = 242.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_xigqx")
+offset_left = 407.0
+offset_top = 136.0
+offset_right = 558.0
+offset_bottom = 240.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_jmay4")
 spot_id = "well"
 art = ExtResource("26_well")
 
 [node name="Woodpile" parent="Maps/FarmMap" unique_id=13366260 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 280.0
-offset_top = 292.0
-offset_right = 407.0
-offset_bottom = 385.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_wmhmh")
+offset_left = 790.0
+offset_top = 195.0
+offset_right = 917.0
+offset_bottom = 288.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_2ks6k")
 spot_id = "woodpile"
 art = ExtResource("25_woodpile")
 
+[node name="Field2" parent="Maps/FarmMap" unique_id=2096305718 instance=ExtResource("2_work_spot")]
+layout_mode = 0
+offset_left = 1020.0
+offset_top = 26.0
+offset_right = 1287.0
+offset_bottom = 208.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_jmd6i")
+spot_id = "field"
+art = ExtResource("28_rye_full")
+art_states = {
+"cut": ExtResource("30_rye_cut"),
+"half": ExtResource("29_rye_half")
+}
+shadow = 0.0
+
 [node name="Field" parent="Maps/FarmMap" unique_id=1811904306 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 848.0
-offset_top = 150.0
-offset_right = 1268.0
-offset_bottom = 332.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_olivs")
+offset_left = 1016.0
+offset_top = 139.0
+offset_right = 1283.0
+offset_bottom = 321.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_xigqx")
 spot_id = "field"
 art = ExtResource("28_rye_full")
 art_states = {
@@ -333,10 +338,10 @@ shadow = 0.0
 
 [node name="ScarecrowPoint" type="Control" parent="Maps/FarmMap" unique_id=470595908]
 anchors_preset = 0
-offset_left = 1004.0
-offset_top = 300.0
-offset_right = 1005.0
-offset_bottom = 301.0
+offset_left = 1186.0
+offset_top = 214.0
+offset_right = 1194.0
+offset_bottom = 220.0
 mouse_filter = 2
 
 [node name="Pastor" parent="Maps/FarmMap" unique_id=1975598268 instance=ExtResource("4_pastor")]

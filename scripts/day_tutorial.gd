@@ -66,11 +66,11 @@ func tour_steps() -> Array:
 	var kratt_panel: Control = day.get_node("Bottom/KrattPanel")
 	return [
 		{"targets": [day.kratt], "enter": Callable(day, "show_map").bind("barn"),
-			"text": "This is your kratt, a farmhand of sticks and straw that you brought to life. It does any job you give it, but it must never run out of work: an idle kratt turns on its master."},
+			"text": "This is your kratt, a farmhand of sticks and straw that you brought to life. It does any job you give it, but it must never run out of work"},
 		{"targets": [day.hand_box],
 			"text": "These are your task cards. Each one is a job for the kratt: what it is, where it's done and what it pays. Play a card and you draw a new one. The deck never runs out."},
 		{"targets": [[card.time_label, card.skill_label]],
-			"text": "The time shows how long the job takes. Every time the kratt does a job, it gets 15%% faster at it (never quicker than %.1f s) and its skill goes up. A faster kratt runs out of work sooner!" % Balance.MIN_JOB_TIME},
+			"text": "The time shows how long the job takes. Every time the kratt completes a task, it gets 15%% faster at it (never quicker than %.1f s) and its skill goes up. A faster kratt runs out of work sooner!" % Balance.MIN_JOB_TIME},
 		{"targets": [spot, [day.barn_tab, day.farm_tab]], "enter": Callable(day, "show_map").bind(map_id),
 			"text": "Drag a card onto the work spot it names: %s goes to the %s. The work spots are on two screens, the barn and the farmstead. Switch with these tabs or by clicking the barn door. While dragging a card, hover a tab." % [job_title, spot_name]},
 		{"targets": [kratt_panel],
