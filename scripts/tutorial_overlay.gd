@@ -1,8 +1,9 @@
 extends CanvasLayer
 ## Tutorial overlay: dims the screen around the highlighted areas, draws a pulsing glow around
 ## them and shows a short text box next to them.
-## Blocking steps keep the mouse away from the game (the player reads, then presses Next).
-## Other steps and tips let the game go on underneath.
+## Blocking steps keep the mouse away from the game and pause it (the whole scene tree) until the
+## player presses the button; the overlay itself keeps running (process_mode Always, set in its
+## scene). Non-blocking steps, like "drag this card there", let the game go on underneath.
 ## A tour is a list of steps shown one after another, each a Dictionary with:
 ##   "targets": Controls, Rect2s, or Arrays of Controls (one glow around all of them), up to 4
 ##   "text":    what to say
@@ -14,7 +15,7 @@ signal next_pressed
 signal skip_pressed
 signal tour_finished(skipped: bool)
 
-const BOX_WIDTH := 470.0
+const BOX_WIDTH := 430.0
 const GAP := 16.0            # space between a highlight and the text box
 const EDGE := 10.0           # keep the text box this far from the screen edge
 const GROW := 6.0            # the glow sits this far outside a highlighted area
@@ -29,10 +30,10 @@ const GROW := 6.0            # the glow sits this far outside a highlighted area
 var targets: Array = []
 var blocking := true
 var step_id := ""            # what is being shown, for the tutorial scripts and the tests
-var seconds_left := -1.0     # a tip hides itself when this runs out (-1: it stays)
 var tour: Array = []
 var tour_index := -1
 var _fixed_at: Variant = null
+var _paused_game := false    # this overlay paused the scene tree and has to let it go again
 var _t := 0.0
 
 
@@ -42,14 +43,18 @@ func _ready() -> void:
 	hide_step()
 
 
-## Shows one step. Options: "blocking" (default true), "next" (button text, "" for none),
-## "skip" (show Skip tutorial, default true), "counter" ("2 / 7"), "dim" (0..1),
-## "seconds" (hide after this long), "id", and "at" (a fixed Vector2 for the text box).
+func _exit_tree() -> void:
+	# never leave the game paused behind, e.g. when the scene changes under a step
+	_pause_game(false)
+
+
+## Shows one step. Options: "blocking" (default true), "pause" (pause the game while it shows,
+## default: same as blocking), "next" (button text, "" for none), "skip" (show Skip tutorial,
+## default true), "counter" ("2 / 7"), "dim" (0..1), "id", and "at" (a fixed Vector2 for the box).
 func show_step(new_targets: Array, text: String, options := {}) -> void:
 	targets = new_targets
 	blocking = options.get("blocking", true)
 	step_id = options.get("id", "")
-	seconds_left = options.get("seconds", -1.0)
 	_fixed_at = options.get("at", null)
 	text_label.text = text
 	var next_text: String = options.get("next", "Next")
@@ -64,6 +69,7 @@ func show_step(new_targets: Array, text: String, options := {}) -> void:
 	spotlight.material.set_shader_parameter("dim", options.get("dim", 0.62 if blocking else 0.0))
 	spotlight.material.set_shader_parameter("rect_size", spotlight.size)
 	visible = true
+	_pause_game(options.get("pause", blocking))
 	_fit_text()
 	_update()
 	if blocking and next_button.visible:
@@ -74,12 +80,24 @@ func hide_step() -> void:
 	visible = false
 	targets = []
 	step_id = ""
-	seconds_left = -1.0
 	spotlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_game(false)
 
 
 func is_showing() -> bool:
 	return visible
+
+
+## True while a step has the game paused.
+func is_pausing() -> bool:
+	return _paused_game
+
+
+func _pause_game(on: bool) -> void:
+	if on == _paused_game or not is_inside_tree():
+		return
+	_paused_game = on
+	get_tree().paused = on
 
 
 func start_tour(steps: Array) -> void:
@@ -131,10 +149,6 @@ func _process(delta: float) -> void:
 	_t += delta
 	spotlight.material.set_shader_parameter("pulse", 0.72 + 0.28 * sin(_t * 3.4))
 	_update()
-	if seconds_left > 0.0:
-		seconds_left -= delta
-		if seconds_left <= 0.0:
-			hide_step()
 
 
 ## Screen rectangle of a target: a Control, a Rect2, or an Array of Controls (their union).

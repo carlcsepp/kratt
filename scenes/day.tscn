@@ -9,20 +9,20 @@
 [ext_resource type="Theme" uid="uid://dx45px02y6of8" path="res://ui/folk_theme.tres" id="7_folk"]
 [ext_resource type="Texture2D" uid="uid://bti5bbhttxrbv" path="res://art/folk/farmstead.png" id="9_farmstead"]
 [ext_resource type="Texture2D" uid="uid://b0mlhjbg8go2" path="res://art/folk/top_bar.png" id="10_top_bar"]
-[ext_resource type="Texture2D" uid="uid://cje2wxe1m037h" path="res://art/handdrawn/barn_background.png" id="20_barn_bg"]
-[ext_resource type="Texture2D" uid="uid://bf1d776koxu6u" path="res://art/handdrawn/oven.png" id="21_oven"]
-[ext_resource type="Texture2D" uid="uid://b4bfrlcrng66m" path="res://art/handdrawn/threshing_floor.png" id="22_threshing"]
-[ext_resource type="Texture2D" uid="uid://b60mngy4japbu" path="res://art/handdrawn/hay_pile.png" id="23_hay"]
-[ext_resource type="Texture2D" uid="uid://l0f75g2tuxiq" path="res://art/handdrawn/workbench.png" id="24_workbench"]
-[ext_resource type="Texture2D" uid="uid://bffup1ej1gb8b" path="res://art/handdrawn/woodpile.png" id="25_woodpile"]
-[ext_resource type="Texture2D" uid="uid://0h344imou5op" path="res://art/handdrawn/well.png" id="26_well"]
-[ext_resource type="Texture2D" uid="uid://blxy1wgsgb0oh" path="res://art/handdrawn/rye_full.png" id="28_rye_full"]
-[ext_resource type="Texture2D" uid="uid://yiocja5dwsi5" path="res://art/handdrawn/rye_half.png" id="29_rye_half"]
-[ext_resource type="Texture2D" uid="uid://cfaderw37xryu" path="res://art/handdrawn/rye_cut.png" id="30_rye_cut"]
+[ext_resource type="Texture2D" uid="uid://cje2wxe1m037h" path="res://art/assets/barn_background.png" id="20_barn_bg"]
+[ext_resource type="Texture2D" uid="uid://bf1d776koxu6u" path="res://art/assets/oven.png" id="21_oven"]
+[ext_resource type="Texture2D" uid="uid://b4bfrlcrng66m" path="res://art/assets/threshing_floor.png" id="22_threshing"]
+[ext_resource type="Texture2D" uid="uid://b60mngy4japbu" path="res://art/assets/hay_pile.png" id="23_hay"]
+[ext_resource type="Texture2D" uid="uid://l0f75g2tuxiq" path="res://art/assets/workbench.png" id="24_workbench"]
+[ext_resource type="Texture2D" uid="uid://bffup1ej1gb8b" path="res://art/assets/woodpile.png" id="25_woodpile"]
+[ext_resource type="Texture2D" uid="uid://0h344imou5op" path="res://art/assets/well.png" id="26_well"]
+[ext_resource type="Texture2D" uid="uid://blxy1wgsgb0oh" path="res://art/assets/rye_full.png" id="28_rye_full"]
+[ext_resource type="Texture2D" uid="uid://yiocja5dwsi5" path="res://art/assets/rye_half.png" id="29_rye_half"]
+[ext_resource type="Texture2D" uid="uid://cfaderw37xryu" path="res://art/assets/rye_cut.png" id="30_rye_cut"]
 [ext_resource type="Texture2D" uid="uid://cmaohba5qicg1" path="res://art/folk/barn_outside.png" id="31_barn_outside"]
-[ext_resource type="Texture2D" uid="uid://c1ymp27i64xfr" path="res://art/handdrawn/lantern.png" id="32_lantern"]
-[ext_resource type="Texture2D" uid="uid://cjk3yyhtpst8x" path="res://art/handdrawn/pitchfork.png" id="38_pitchfork"]
-[ext_resource type="Texture2D" uid="uid://227m05mkpasa" path="res://art/handdrawn/barn_door_inside.png" id="40_door"]
+[ext_resource type="Texture2D" uid="uid://c1ymp27i64xfr" path="res://art/assets/lantern.png" id="32_lantern"]
+[ext_resource type="Texture2D" uid="uid://cjk3yyhtpst8x" path="res://art/assets/pitchfork.png" id="38_pitchfork"]
+[ext_resource type="Texture2D" uid="uid://227m05mkpasa" path="res://art/assets/barn_door_inside.png" id="40_door"]
 [ext_resource type="Script" uid="uid://c86s0t6eu4j33" path="res://scripts/map_exit.gd" id="41_map_exit"]
 [ext_resource type="Script" uid="uid://c0efao6be2x3i" path="res://scripts/prop.gd" id="42_prop"]
 
@@ -198,6 +198,7 @@ tooltip_text = "Out to the farmstead"
 texture_normal = ExtResource("40_door")
 script = ExtResource("41_map_exit")
 map_id = "farm"
+tag_text = "Out to the farmstead »"
 
 [node name="ExitPoint" type="Control" parent="Maps/BarnMap" unique_id=1129517305]
 anchors_preset = 0
@@ -256,6 +257,7 @@ offset_bottom = 300.0
 tooltip_text = "Into the barn"
 texture_normal = ExtResource("31_barn_outside")
 script = ExtResource("41_map_exit")
+tag_text = "« Into the barn"
 
 [node name="Pitchfork" type="Control" parent="Maps/FarmMap" unique_id=963157904]
 anchors_preset = 0
@@ -677,7 +679,7 @@ offset_right = 196.0
 offset_bottom = 230.0
 theme_override_colors/font_color = Color(0.55, 0.53, 0.5, 1)
 theme_override_font_sizes/font_size = 12
-text = "Drag a card onto the work spot it names. While dragging, hover a tab to switch screens."
+text = "Drag a card onto the place it names. Hold Shift to speed up."
 autowrap_mode = 3
 
 [node name="Dialogue" type="Panel" parent="." unique_id=1023550533]

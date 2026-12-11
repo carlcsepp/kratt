@@ -1,46 +1,62 @@
 extends Node
-## The tutorial on the day screen. The day creates it (day.start_tutorial) in one of two kinds:
-## "day":    on day 1, a short tour of the screen before the first card (the clock waits for
-##           the first card, so nothing runs meanwhile), then the player plays their first card,
-##           then a few tips the first time things happen: the clock starts, the kratt learns a
-##           job, the idle fuse burns.
-## "pastor": tips for the pastor's first visit, when he comes up the road and when he asks for
-##           an answer.
-## It only reads the day and listens to its signals: the day plays on as normal underneath.
+## The tutorial on the day screen. It explains each thing when it first matters, not before:
+## day 1 opens with the kratt and one card to play, and after that a short tip comes up the first
+## time something happens: the clock starts, the kratt's orders are full, it learns a job, its
+## fuse burns, a rampage, suspicion, bread, the pastor coming and waiting for an answer.
+## The game is paused while a tip is on screen (tutorial_overlay.gd does that) and goes on when
+## the player presses OK. Only "drag this card there" lets the game run, so the card can be played.
+## Every tip is shown once and remembered between runs (Run.tutorials_seen), so one that never
+## came up keeps waiting for its moment. The day creates this node (day.start_tutorial); it only
+## reads the day and listens to its signals.
 
 const Balance = preload("res://scripts/balance.gd")
 const OverlayScene = preload("res://scenes/tutorial_overlay.tscn")
 
+## The tips, besides the "intro" that opens day 1.
+const TIPS := ["clock", "queue", "learned", "fuse", "rampage", "suspicion", "bread", "pastor_coming", "pastor_answer"]
+const TIP_DIM := 0.5            # how dark the game gets around a tip
+
 var day: Node
 var overlay: CanvasLayer
-var kind := ""
-var stage := ""                 # "tour" -> "first_card" -> "tips" -> "done"
-var tips_shown := {}            # tip id -> true
-var queue: Array = []           # tips waiting until the one on screen closes
-var hide_when := ""             # the tip on screen closes when this happens: "working", "arrived", "answered"
+var stage := ""                 # "intro" -> "first_card" -> "tips"; "done" when skipped or the day is over
+var queue: Array = []           # tips waiting for the one on screen to close: {"id", "targets", "text", "still"}
 
 
-func start(day_node: Node, what: String) -> void:
+## True if the day should start the tutorial: some part of it hasn't been seen yet.
+static func wanted() -> bool:
+	if Run.day == 1 and Run.tutorial_wanted("intro"):
+		return true
+	for id in TIPS:
+		if Run.tutorial_wanted(id):
+			return true
+	return false
+
+
+func start(day_node: Node) -> void:
 	day = day_node
-	kind = what
 	overlay = OverlayScene.instantiate()
 	add_child(overlay)
 	overlay.skip_pressed.connect(_on_skip)
-	overlay.tour_finished.connect(_on_tour_finished)
+	overlay.tour_finished.connect(_on_intro_finished)
+	overlay.next_pressed.connect(_show_next_tip)
 	day.card_played.connect(_on_card_played)
 	day.job_finished.connect(_on_job_finished)
+	day.rampaged.connect(_on_rampage)
+	day.suspicion_raised.connect(_on_suspicion)
 	day.visit_warning.connect(_on_visit_warning)
 	day.pastor_arrived.connect(_on_pastor_arrived)
-	day.pastor_answered.connect(_on_pastor_answered)
-	if kind == "day":
-		stage = "tour"
+	if Run.day == 1 and not Run.is_tutorial_seen("intro"):
+		stage = "intro"
 		day.banner.visible = false
-		overlay.start_tour(tour_steps())
+		overlay.start_tour([
+			{"targets": [day.kratt], "enter": Callable(day, "show_map").bind("barn"),
+				"text": "This is your kratt, a farmhand of sticks and straw. It does any job you give it."},
+		])
 	else:
 		stage = "tips"
 
 
-## The card the tour points at: a barn job if there is one (the barn is on screen), never a theft.
+## The card the intro asks for: a barn job if there is one (the barn is on screen), never a theft.
 func example_card() -> Node:
 	var fallback: Node = null
 	for card in day.hand_box.get_children():
@@ -56,42 +72,16 @@ func example_card() -> Node:
 	return fallback
 
 
-func tour_steps() -> Array:
-	var card := example_card()
-	var spot_id: String = Balance.JOBS[card.job]["spot"]
-	var spot: Control = day.spots[spot_id]
-	var map_id: String = Balance.SPOTS[spot_id]["map"]
-	var job_title: String = Balance.JOBS[card.job]["title"]
-	var spot_name: String = Balance.SPOTS[spot_id]["name"]
-	var kratt_panel: Control = day.get_node("Bottom/KrattPanel")
-	return [
-		{"targets": [day.kratt], "enter": Callable(day, "show_map").bind("barn"),
-			"text": "This is your kratt, a farmhand of sticks and straw that you brought to life. It does any job you give it, but it must never run out of work"},
-		{"targets": [day.hand_box],
-			"text": "These are your task cards. Each one is a job for the kratt: what it is, where it's done and what it pays. Play a card and you draw a new one. The deck never runs out."},
-		{"targets": [[card.time_label, card.skill_label]],
-			"text": "The time shows how long the job takes. Every time the kratt completes a task, it gets 15%% faster at it (never quicker than %.1f s) and its skill goes up. A faster kratt runs out of work sooner!" % Balance.MIN_JOB_TIME},
-		{"targets": [spot, [day.barn_tab, day.farm_tab]], "enter": Callable(day, "show_map").bind(map_id),
-			"text": "Drag a card onto the work spot it names: %s goes to the %s. The work spots are on two screens, the barn and the farmstead. Switch with these tabs or by clicking the barn door. While dragging a card, hover a tab." % [job_title, spot_name]},
-		{"targets": [kratt_panel],
-			"text": "The kratt holds up to 3 orders and works through them on its own. When it has nothing to do, its idle fuse burns, and when the fuse runs out, the kratt goes on a rampage. Today the fuse lasts %d s. It gets shorter every day." % roundi(Run.fuse_today())},
-		{"targets": [[day.day_label, day.clock_label], day.timeline],
-			"text": "The day lasts 2 minutes, and the clock only starts with your first card. Visitors show up on this timeline. Today is quiet, but from tomorrow the pastor comes by. Hold Shift to speed up the day."},
-		{"targets": [[day.coins_label, day.bread_label, day.suspicion_label, day.rampage_label]], "next": "Got it",
-			"text": "Coins pay the rent every evening (%d tonight). Bread is for the pastor and for the last night. Suspicion grows when the village notices the kratt: at %d they come with torches. The kratt's third rampage kills you." % [Run.rent_today(), Balance.SUSPICION_LIMIT]},
-	]
-
-
-func _on_tour_finished(skipped: bool) -> void:
-	if skipped or kind != "day":
+func _on_intro_finished(skipped: bool) -> void:
+	if skipped or stage != "intro":
 		return
 	stage = "first_card"
 	var card := example_card()
 	var spot_id: String = Balance.JOBS[card.job]["spot"]
 	day.show_map(Balance.SPOTS[spot_id]["map"])
 	overlay.show_step([card, day.spots[spot_id]],
-		"Your turn: drag %s onto the %s. The kratt will walk over and get to work." % [
-			Balance.JOBS[card.job]["title"], Balance.SPOTS[spot_id]["name"]],
+		"Task cards are jobs for the kratt. Drag %s onto the %s." % [
+			Balance.JOBS[card.job]["title"], Balance.SPOTS[spot_id]["name"].to_lower()],
 		{"blocking": false, "next": "", "dim": 0.35, "id": "first_card"})
 
 
@@ -102,18 +92,19 @@ func _on_skip() -> void:
 
 
 func _on_card_played(_job: String) -> void:
-	if stage != "first_card":
-		return
-	stage = "tips"
-	Run.mark_tutorial_seen("day")
-	overlay.hide_step()
-	tip("clock", [[day.day_label, day.clock_label], day.timeline],
-		"The clock is running: 2 minutes until evening. Keep the orders coming, and hold Shift to speed up when you're waiting.", 8.0)
+	if stage == "first_card":
+		stage = "tips"
+		Run.mark_tutorial_seen("intro")
+		overlay.hide_step()
+	if day.played.size() == 1:
+		tip("clock", [[day.day_label, day.clock_label], day.coins_label],
+			"The clock is running. By evening you need %d coins for the rent." % Run.rent_today())
+	if day.order_count() >= Balance.QUEUE_MAX:
+		tip("queue", [day.get_node("Bottom/KrattPanel/Slots")],
+			"The kratt holds %d orders at most. Hold Shift to speed up while it works." % Balance.QUEUE_MAX)
 
 
 func _on_job_finished(job: String) -> void:
-	if kind != "day" or stage != "tips":
-		return
 	var targets: Array = []
 	for card in day.hand_box.get_children():
 		if card.job == job and not card.is_queued_for_deletion() and targets.size() < 3:
@@ -121,71 +112,77 @@ func _on_job_finished(job: String) -> void:
 	if targets.is_empty():
 		targets = [day.hand_box]
 	tip("learned", targets,
-		"Job done, and the kratt learned it: %s is 15%% faster now (%.1f s). Watch the times on your cards drop as it learns." % [
-			Balance.JOBS[job]["title"], Run.job_time(job)], 8.0)
+		"Job done. The kratt has learned it: next time it's faster, so it runs out of work sooner.")
+	if Balance.JOBS[job]["bread"] > 0:
+		tip("bread", [day.bread_label],
+			"Fresh bread. Save it up: on the last night you need %d loaves for the bread ladder." % Run.ladder_bread())
 
 
-func _on_visit_warning(number: int) -> void:
-	if kind != "pastor" or number != 1:
-		return
-	tip("coming", [day.timeline, day.disguise_button],
-		"The pastor is coming up the road! Hide the kratt before he arrives: give it a far job in the forest, or press Disguise as scarecrow. He keeps watching until he leaves.",
-		-1.0, "arrived")
+func _on_rampage(spot_id: String) -> void:
+	var text := "Rampage! The third one kills you."
+	var targets: Array = [day.rampage_label]
+	if spot_id != "":
+		text = "Rampage! The kratt smashed the %s next to it. The third rampage kills you." % Balance.SPOTS[spot_id]["name"].to_lower()
+		targets.append(day.spots[spot_id])
+	tip("rampage", targets, text)
+
+
+func _on_suspicion(_amount: int) -> void:
+	tip("suspicion", [day.suspicion_label],
+		"Suspicion went up. At %d, the village comes for you with torches." % Balance.SUSPICION_LIMIT)
+
+
+func _on_visit_warning(_number: int) -> void:
+	tip("pastor_coming", [day.timeline, day.disguise_button],
+		"The pastor is coming! Hide the kratt before he gets here: give it a far job in the forest, or disguise it.")
 
 
 func _on_pastor_arrived() -> void:
-	if kind != "pastor" or tips_shown.has("answer"):
+	tip("pastor_answer", [day.dialogue],
+		"Answer him before his patience runs out. He watches until he leaves, so keep the kratt out of sight.")
+
+
+## Queues a tip that hasn't been seen yet. It shows right away, or when the one on screen closes.
+## `still` (optional) says whether it is still true by then; if not, it waits for the next time.
+func tip(id: String, targets: Array, text: String, still := Callable()) -> void:
+	if stage != "tips" or Run.is_tutorial_seen(id):
 		return
-	if hide_when == "arrived":
-		overlay.hide_step()
-	Run.mark_tutorial_seen("pastor")
-	tip("answer", [day.get_node("Dialogue/Options"), day.patience_bar],
-		"Answer him before his patience runs out. Bread sends him off quickly. The sermon keeps him talking for a long time (keep the kratt hidden!), but lowers suspicion if he saw nothing. The excuse is quick but raises suspicion.",
-		Balance.VISIT_PATIENCE, "answered")
-
-
-func _on_pastor_answered() -> void:
-	if hide_when == "answered":
-		overlay.hide_step()
-	if kind == "pastor":
-		stage = "done"
-
-
-## Shows a tip once: right away, or after the tip already on screen closes.
-func tip(id: String, targets: Array, text: String, seconds: float, until := "") -> void:
-	if stage == "done" or tips_shown.has(id):
-		return
-	tips_shown[id] = true
-	queue.append({"id": id, "targets": targets, "text": text, "seconds": seconds, "until": until})
-	if not overlay.is_showing():
-		_show_next_tip()
+	for waiting in queue:
+		if waiting["id"] == id:
+			return
+	queue.append({"id": id, "targets": targets, "text": text, "still": still})
+	_show_next_tip()
 
 
 func _show_next_tip() -> void:
-	if queue.is_empty():
+	if stage != "tips" or overlay.is_showing() or not day.running:
 		return
-	var next: Dictionary = queue.pop_front()
-	hide_when = next["until"]
-	overlay.show_step(next["targets"], next["text"], {"blocking": false, "next": "OK", "skip": false,
-		"seconds": next["seconds"], "id": next["id"]})
+	if get_viewport().gui_is_dragging():
+		return   # not in the middle of a drag: _process tries again once the card is dropped
+	while not queue.is_empty():
+		var next: Dictionary = queue.pop_front()
+		var still: Callable = next["still"]
+		if still.is_valid() and not still.call():
+			continue
+		Run.mark_tutorial_seen(next["id"])
+		overlay.show_step(next["targets"], next["text"], {"next": "OK", "dim": TIP_DIM, "id": next["id"]})
+		return
 
 
 func _process(_delta: float) -> void:
-	if day == null or stage == "done" or stage == "tour":
+	if day == null or stage == "done":
 		return
 	if not day.running:
-		overlay.hide_step()
-		queue.clear()
+		# evening, or the run is over: nothing more to explain today
 		stage = "done"
-		return
-	# the first time the fuse really burns on day 1
-	if kind == "day" and stage == "tips" and day.day_started and not day.is_working() \
-			and day.fuse < Run.fuse_today() - 0.5:
-		tip("fuse", [[day.get_node("Bottom/KrattPanel/FuseTitle"), day.fuse_bar, day.fuse_label]],
-			"Nothing to do, so the kratt's idle fuse is burning! Give it more orders before the fuse runs out.",
-			10.0, "working")
-	if overlay.is_showing() and hide_when == "working" and day.is_working():
+		queue.clear()
 		overlay.hide_step()
-	if not overlay.is_showing():
-		hide_when = ""
-		_show_next_tip()
+		return
+	if stage != "tips":
+		return
+	# the first time the fuse really burns
+	if day.day_started and not day.is_working() and day.fuse < Run.fuse_today() - 0.5:
+		tip("fuse", [[day.get_node("Bottom/KrattPanel/FuseTitle"), day.fuse_bar, day.fuse_label]],
+			"The kratt isn't working, so its idle fuse is burning. If it burns out, the kratt goes on a rampage!",
+			func() -> bool: return not day.is_working())
+	_show_next_tip()

@@ -1,11 +1,16 @@
 extends Node
 ## Autoload "Run": the state of one run that survives scene changes
 ## (day, coins, bread, suspicion, rampages, deck, the kratt's skills, charms),
-## plus the few settings kept between runs (which tutorials the player has seen).
+## plus full screen, the one setting kept between launches, and which tutorial tips the player
+## has seen. Those are not kept: the tutorial is on every time the game starts.
+## F11 switches full screen on and off anywhere in the game, even while a tutorial tip pauses it.
 
 const Balance = preload("res://scripts/balance.gd")
 const SETTINGS_PATH := "user://settings.cfg"
-const TUTORIALS := ["day", "pastor", "market"]   # first day, first pastor visit, first night market
+## Every part of the tutorial, each shown once: the day 1 intro, the tips that come up the first
+## time something happens on a day (scripts/day_tutorial.gd), and the first night market.
+const TUTORIALS := ["intro", "clock", "queue", "learned", "fuse", "rampage", "suspicion", "bread",
+	"pastor_coming", "pastor_answer", "market"]
 
 var day := 1
 var coins := 0
@@ -22,12 +27,18 @@ var end_title := ""
 var end_reason := ""
 var testing := false            # set by the test scenes: no scene changes, no saved settings
 var rng := RandomNumberGenerator.new()
-var tutorials_seen := {}        # tutorial id -> true once shown or skipped (saved between runs)
+var tutorials_seen := {}        # tutorial id -> true once shown or skipped (until the game is closed)
+var fullscreen := false         # saved between runs
+
+signal fullscreen_changed(on: bool)
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # F11 still works while a tutorial tip pauses the game
 	_add_fast_forward_key()
+	_add_fullscreen_key()
 	load_settings()
+	apply_fullscreen()
 	new_run()
 
 
@@ -41,23 +52,59 @@ func _add_fast_forward_key() -> void:
 	InputMap.action_add_event("fast_forward", shift)
 
 
+## F11 switches full screen. Added here unless the project's Input Map already has it.
+func _add_fullscreen_key() -> void:
+	if InputMap.has_action("toggle_fullscreen"):
+		return
+	InputMap.add_action("toggle_fullscreen")
+	var f11 := InputEventKey.new()
+	f11.keycode = KEY_F11
+	InputMap.action_add_event("toggle_fullscreen", f11)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_fullscreen") and not event.is_echo():
+		set_fullscreen(not fullscreen)
+		get_viewport().set_input_as_handled()
+
+
+# ---------------- full screen ----------------
+
+func set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	apply_fullscreen()
+	save_settings()
+	fullscreen_changed.emit(on)
+
+
+## Puts the window in full screen or back in a window, as the setting says.
+func apply_fullscreen() -> void:
+	if testing or DisplayServer.get_name() == "headless":
+		return
+	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != mode:
+		DisplayServer.window_set_mode(mode)
+
+
 # ---------------- tutorials ----------------
 
 ## True if this tutorial should still be shown. The tests never get tutorials on their own.
 func tutorial_wanted(id: String) -> bool:
-	return not testing and not tutorials_seen.get(id, false)
+	return not testing and not is_tutorial_seen(id)
+
+
+func is_tutorial_seen(id: String) -> bool:
+	return tutorials_seen.get(id, false)
 
 
 func mark_tutorial_seen(id: String) -> void:
 	tutorials_seen[id] = true
-	save_settings()
 
 
-## "Skip tutorial" turns off every tutorial, and the title screen can turn them all back on.
+## "Skip tutorial" turns off every tutorial until the game is closed.
 func set_tutorials_on(on: bool) -> void:
 	for id in TUTORIALS:
 		tutorials_seen[id] = not on
-	save_settings()
 
 
 func tutorials_on() -> bool:
@@ -67,20 +114,19 @@ func tutorials_on() -> bool:
 	return false
 
 
-func load_settings() -> void:
+## Only full screen is kept. Tutorial progress saved by older versions is left out on purpose.
+func load_settings(path := SETTINGS_PATH) -> void:
 	var config := ConfigFile.new()
-	if config.load(SETTINGS_PATH) != OK:
+	if config.load(path) != OK:
 		return
-	for id in TUTORIALS:
-		tutorials_seen[id] = bool(config.get_value("tutorials_seen", id, false))
+	fullscreen = bool(config.get_value("display", "fullscreen", false))
 
 
 func save_settings() -> void:
 	if testing:
 		return
 	var config := ConfigFile.new()
-	for id in TUTORIALS:
-		config.set_value("tutorials_seen", id, tutorials_seen.get(id, false))
+	config.set_value("display", "fullscreen", fullscreen)
 	config.save(SETTINGS_PATH)
 
 

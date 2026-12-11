@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20
 ##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20 sloppy=0.3
 ## With sloppy=X the bot forgets to hide the kratt from the pastor on that share of his visits.
-## The bot keeps the queue full, disguises the kratt before the pastor comes (both visits),
+## The bot keeps the queue full, disguises the kratt before the pastor comes,
 ## bribes, talks or makes an excuse, and buys cards and charms at the market.
 ## A real player can do better (or worse).
 

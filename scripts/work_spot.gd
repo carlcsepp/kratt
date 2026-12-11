@@ -8,8 +8,8 @@ extends Panel
 ## @tool: the pictures show in the editor too, so the spots can be placed by eye.
 
 const Balance = preload("res://scripts/balance.gd")
-const FireTexture = preload("res://art/handdrawn/icon_fire.png")
 const GroundShadow = preload("res://scripts/ground_shadow.gd")
+const OutlineGlow = preload("res://scripts/outline_glow.gd")
 
 const INK := Color(0.08, 0.07, 0.06)
 const PAPER := Color(0.945, 0.925, 0.875)
@@ -42,7 +42,6 @@ var info := ""            # what the spot is doing ("#1 working"), shown in the 
 var _t := 0.0
 
 static var _masks := {}         # texture -> BitMap of its drawn pixels (shared by all spots)
-static var _silhouettes := {}   # texture -> white silhouette for the glow
 
 @onready var name_label: Label = $Name
 @onready var info_label: Label = $Info
@@ -96,7 +95,7 @@ func current_texture() -> Texture2D:
 
 
 func _process(delta: float) -> void:
-	if smashed or hover or hint:
+	if hover or hint:
 		_t += delta
 		queue_redraw()
 
@@ -179,23 +178,10 @@ func _draw() -> void:
 		return
 	var r := art_rect()
 	GroundShadow.draw(self, Vector2(r.get_center().x, r.end.y - 3.0), r.size.x * 0.92, clampf(r.size.x * 0.13, 8.0, 28.0), shadow)
-	if glow > 0.0:
-		# a glow that follows the picture's outline
-		var silhouette := _silhouette_for(tex)
-		var reach := 4.0 if hover else 3.0
-		for k in 12:
-			var a := TAU * (k + 0.5) / 12.0
-			draw_texture_rect(silhouette, Rect2(r.position + Vector2(cos(a), sin(a)) * reach * 2.4, r.size), false, Color(EMBER, 0.14 * glow))
-		for k in 12:
-			var a := TAU * k / 12.0
-			draw_texture_rect(silhouette, Rect2(r.position + Vector2(cos(a), sin(a)) * reach, r.size), false, Color(EMBER, 0.5 * glow))
+	# a glow that follows the picture's outline
+	OutlineGlow.draw(self, tex, r, glow, 4.0 if hover else 3.0)
+	# a smashed spot is just darkened until the next day
 	draw_texture_rect(tex, r, false, Color(0.36, 0.3, 0.27) if smashed else Color.WHITE)
-	if smashed:
-		# smashed: the picture is charred and a fire still flickers on it
-		var flicker := 0.85 + 0.15 * sin(_t * 11.0) * sin(_t * 7.3)
-		var fire_size := FireTexture.get_size() * clampf(r.size.y / 150.0, 0.6, 1.1) * flicker
-		draw_texture_rect(FireTexture, Rect2(r.get_center() - Vector2(fire_size.x * 0.5, fire_size.y * 0.75), fire_size),
-			false, Color(1, 1, 1, 0.92))
 
 
 ## Which pixels of a picture are drawn (grown a little, so a card dropped on an edge still counts).
@@ -209,21 +195,6 @@ static func _mask_for(tex: Texture2D) -> BitMap:
 		mask.grow_mask(DROP_SLACK, Rect2i(Vector2i.ZERO, mask.get_size()))
 		_masks[tex] = mask
 	return _masks[tex]
-
-
-## The picture in plain white, keeping its outline: drawn tinted around it for the glow.
-static func _silhouette_for(tex: Texture2D) -> Texture2D:
-	if not _silhouettes.has(tex):
-		var image := tex.get_image()
-		if image.is_compressed():
-			image.decompress()
-		image.convert(Image.FORMAT_RGBA8)
-		var white := Image.create_empty(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
-		white.fill(Color.WHITE)
-		var silhouette := Image.create_empty(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
-		silhouette.blit_rect_mask(white, image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ZERO)
-		_silhouettes[tex] = ImageTexture.create_from_image(silhouette)
-	return _silhouettes[tex]
 
 
 func _update_tooltip() -> void:

@@ -5,19 +5,24 @@ extends Control
 ## its idle fuse burns whenever it has nothing to do, and when the fuse runs out it goes on a
 ## rampage. The deck never runs out: played cards are shuffled back in when the draw pile is empty.
 ## Keep the kratt out of the pastor's sight while he visits, and pay the rent in the evening.
-## Day 1 is a quiet day with a long fuse and no pastor, and it starts with the tutorial
-## (scripts/day_tutorial.gd). Hold Shift to run the day faster.
+## Every day opens with the dawn (scenes/dawn.tscn): the sun comes up and "Day 2" shows.
+## Day 1 is a quiet day with a long fuse and no pastor. The tutorial (scripts/day_tutorial.gd)
+## opens day 1 and explains each thing the first time it happens. Hold Shift to run the day faster.
+## While a card is dragged, its work spot glows, or, if the spot is on the other screen, the way
+## there does (the barn door or the barn, and the tab).
 
 const Balance = preload("res://scripts/balance.gd")
 const CardScene = preload("res://scenes/card.tscn")
 const DayTutorial = preload("res://scripts/day_tutorial.gd")
+const DawnScene = preload("res://scenes/dawn.tscn")
 
 ## The tutorial listens to these.
 signal card_played(job: String)
 signal job_finished(job: String)
+signal rampaged(spot_id: String)       # "" if there was nothing left to smash
+signal suspicion_raised(amount: int)
 signal visit_warning(number: int)
 signal pastor_arrived
-signal pastor_answered
 
 const INK := Color(0.08, 0.07, 0.06)
 const ORANGE := Color(0.91, 0.35, 0.05)
@@ -29,6 +34,8 @@ const ORANGE := Color(0.91, 0.35, 0.05)
 @onready var scarecrow_point: Control = $Maps/FarmMap/ScarecrowPoint
 @onready var barn_exit: Control = $Maps/BarnMap/ExitPoint
 @onready var farm_exit: Control = $Maps/FarmMap/BarnDoorPoint
+@onready var barn_door: TextureButton = $Maps/BarnMap/Door     # leads out to the farmstead
+@onready var farm_barn: TextureButton = $Maps/FarmMap/Barn     # leads into the barn
 @onready var day_label: Label = $TopBar/DayLabel
 @onready var clock_label: Label = $TopBar/ClockLabel
 @onready var barn_tab: Button = $TopBar/BarnTab
@@ -55,6 +62,7 @@ const ORANGE := Color(0.91, 0.35, 0.05)
 @onready var evening_button: Button = $Evening/Continue
 
 var spots := {}                  # spot id -> work spot node
+var spot_parts := {}             # spot id -> all of its nodes (the rye field is two pictures)
 var draw_pile: Array[String] = []
 var discard: Array[String] = []  # played cards, shuffled back into the draw pile when it runs out
 var played: Array[String] = []
@@ -86,6 +94,7 @@ var day_jobs := 0
 var day_suspicion := 0           # suspicion gained today; the village only forgets after a quiet day
 var fast := false                # Shift is held and the day is running faster
 var field_mowed_at := -1.0       # when the rye was last mown today (the field grows back)
+var drag_job := ""               # job of the card being dragged, "" when none
 var tutorial: Node = null        # the tutorial, while one is running
 
 
@@ -96,33 +105,47 @@ func _ready() -> void:
 		for child in map.get_children():
 			if child.has_method("is_work_spot"):
 				spots[child.spot_id] = child
+				spot_parts[child.spot_id] = spot_parts.get(child.spot_id, []) + [child]
 				child.day = self
 	barn_tab.day = self
 	farm_tab.day = self
 	barn_tab.pressed.connect(show_map.bind("barn"))
 	farm_tab.pressed.connect(show_map.bind("farm"))
-	$Maps/BarnMap/Door.day = self       # the barn door leads out to the farmstead
-	$Maps/FarmMap/Barn.day = self       # the barn on the farmstead leads in
+	barn_door.day = self
+	farm_barn.day = self
 	disguise_button.pressed.connect(toggle_disguise)
 	for i in option_buttons.size():
 		option_buttons[i].pressed.connect(choose_option.bind(i))
 	evening_button.pressed.connect(_on_evening_continue)
-	$Bottom/DeckPanel/HintLabel.text = "Drag a card onto the work spot it names. Hover a tab while dragging to switch screens. Hold Shift to speed up."
+	$Bottom/DeckPanel/HintLabel.text = "Drag a card onto the place it names. Hold Shift to speed up."
 	start_day()
-	if Run.day == 1 and Run.tutorial_wanted("day"):
-		start_tutorial("day")
-	elif pastor_today and Run.tutorial_wanted("pastor"):
-		start_tutorial("pastor")
+	if not Run.testing:
+		play_dawn()
 
 
-## Starts the first-day tutorial ("day") or the tips for the pastor's first visit ("pastor").
-func start_tutorial(kind: String) -> Node:
+## The dawn before the day; before day 1 the view comes down onto the farm out of the dark.
+## The tutorial, if there is one, starts when the day takes over.
+func play_dawn() -> CanvasLayer:
+	var dawn := DawnScene.instantiate()
+	add_child(dawn)
+	dawn.finished.connect(_after_dawn)
+	dawn.play(Run.day, Run.day == 1)
+	return dawn
+
+
+func _after_dawn() -> void:
+	if DayTutorial.wanted():
+		start_tutorial()
+
+
+## Starts the tutorial: the intro on day 1, then a tip the first time each thing happens.
+func start_tutorial() -> Node:
 	if tutorial != null:
 		tutorial.queue_free()
 	tutorial = DayTutorial.new()
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
-	tutorial.start(self, kind)
+	tutorial.start(self)
 	return tutorial
 
 
@@ -152,7 +175,7 @@ func start_day() -> void:
 	evening_panel.visible = false
 	hand_box.visible = true
 	for id in spots:
-		spots[id].set_smashed(false)
+		smash_spot(id, false)
 	for card in hand_box.get_children():
 		hand_box.remove_child(card)
 		card.queue_free()
@@ -165,8 +188,8 @@ func start_day() -> void:
 	place_kratt("barn", spots["threshing_floor"].work_point())
 	kratt_spot = ""
 	show_map("barn")
-	var quiet := "" if pastor_today else " A quiet day: nobody visits."
-	show_banner("Day %d of %d. Rent in the evening: %d coins. The day starts with your first order.%s" % [
+	var quiet := "" if pastor_today else " Nobody visits today."
+	show_banner("Day %d of %d. Rent tonight: %d coins. The clock starts with your first order.%s" % [
 		Run.day, Balance.DAYS, Run.rent_today(), quiet])
 	update_ui()
 
@@ -451,14 +474,10 @@ func update_fuse(delta: float) -> void:
 func rampage() -> void:
 	fuse = Run.fuse_today()
 	Run.rampages += 1
-	var choices: Array[String] = []
-	for id in spots:
-		if not spots[id].smashed and not Balance.SPOTS[id]["far"]:
-			choices.append(id)
 	var message := "RAMPAGE! The kratt ran out of work and went wild"
-	if not choices.is_empty():
-		var target: String = choices[Run.rng.randi_range(0, choices.size() - 1)]
-		spots[target].set_smashed(true)
+	var target := rampage_target()
+	if target != "":
+		smash_spot(target, true)
 		var kept: Array = []
 		for order in orders:
 			if order["spot"] != target:
@@ -493,7 +512,38 @@ func rampage() -> void:
 		running = false
 		Run.finish(false, "The kratt killed you", "It ran out of work for the third time, and this time it came for you.")
 		return
+	rampaged.emit(target)
 	add_suspicion(Balance.RAMPAGE_SUSPICION, "")
+
+
+## What a rampage smashes: the work spot the kratt is idling at. If it can't (the kratt isn't at
+## one, or that one is far away or already smashed), the nearest one it can, on its own screen
+## first. "" if nothing is left to smash.
+func rampage_target() -> String:
+	if kratt_spot != "" and can_smash(kratt_spot):
+		return kratt_spot
+	var nearest := ""
+	var nearest_distance := INF
+	for id in spots:
+		if not can_smash(id):
+			continue
+		var distance := kratt_feet.distance_to(spots[id].work_point())
+		if Balance.SPOTS[id]["map"] != kratt_map:
+			distance += 100000.0
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = id
+	return nearest
+
+
+func can_smash(spot_id: String) -> bool:
+	return not spots[spot_id].smashed and not Balance.SPOTS[spot_id]["far"]
+
+
+## Smashes a work spot, all of its pictures, or mends it.
+func smash_spot(spot_id: String, on: bool) -> void:
+	for part in spot_parts[spot_id]:
+		part.set_smashed(on)
 
 
 func add_suspicion(amount: int, message: String) -> void:
@@ -507,6 +557,8 @@ func add_suspicion(amount: int, message: String) -> void:
 		running = false
 		Run.finish(false, "The villagers came with torches",
 			"Suspicion reached %d. Someone told the village about the kratt." % Balance.SUSPICION_LIMIT)
+		return
+	suspicion_raised.emit(amount)
 
 
 # ---------------- the pastor's visit ----------------
@@ -546,7 +598,8 @@ func update_visit(delta: float) -> void:
 					pastor_leaves()
 
 
-## Once suspicion reaches SUSPICION_WATCHFUL he comes back later the same day for a second look.
+## Once suspicion reaches SUSPICION_WATCHFUL he comes back later the same day for a second look,
+## but only on days that have one in Balance.SECOND_VISIT_TIMES (none now: he comes once a day).
 func schedule_second_visit() -> void:
 	if visit_number != 1 or Run.suspicion < Balance.SUSPICION_WATCHFUL:
 		return
@@ -622,7 +675,6 @@ func choose_option(index: int) -> void:
 	for button in option_buttons:
 		button.disabled = true
 	update_ui()
-	pastor_answered.emit()
 
 
 func pastor_leaves() -> void:
@@ -698,6 +750,36 @@ func show_map(id: String) -> void:
 	farm_map.visible = id == "farm"
 	barn_tab.set_pressed_no_signal(id == "barn")
 	farm_tab.set_pressed_no_signal(id == "farm")
+	update_exit_hints()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		var data: Variant = get_viewport().gui_get_drag_data()
+		if data is Dictionary and data.get("type", "") == "card":
+			set_drag_job(data["job"])
+	elif what == NOTIFICATION_DRAG_END:
+		set_drag_job("")
+
+
+## The card the player is dragging ("" when none). The tests call this to fake a drag.
+func set_drag_job(job: String) -> void:
+	drag_job = job
+	update_exit_hints()
+
+
+## If the dragged card's work spot is on the other screen, the way there lights up:
+## the barn door or the barn on this screen, and the other screen's tab.
+func update_exit_hints() -> void:
+	var to := ""
+	if drag_job != "":
+		var map_id: String = Balance.SPOTS[Balance.JOBS[drag_job]["spot"]]["map"]
+		if map_id != shown_map:
+			to = map_id
+	barn_door.set_hint(to == "farm")
+	farm_barn.set_hint(to == "barn")
+	barn_tab.set_hint(to == "barn")
+	farm_tab.set_hint(to == "farm")
 
 
 func show_banner(text: String) -> void:
@@ -793,7 +875,8 @@ func update_ui() -> void:
 	disguise_button.disabled = not running
 
 	if spots.has("field"):
-		spots["field"].set_state(field_state())
+		for part in spot_parts["field"]:
+			part.set_state(field_state())
 
 	# what each work spot is doing
 	for id in spots:
@@ -809,7 +892,8 @@ func update_ui() -> void:
 						info.append("#1 " + ("on hold" if disguised else "working"))
 				else:
 					info.append("#%d waiting" % (i + 1))
-		spots[id].set_info("\n".join(info))
+		for part in spot_parts[id]:
+			part.set_info("\n".join(info))
 
 	# deck (endless: played cards are shuffled back in when the draw pile runs out)
 	deck_label.text = "Draw pile: %d\nPlayed today: %d\nDeck: %d cards, endless\nTime left: %d s" % [

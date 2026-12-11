@@ -20,6 +20,7 @@ texture_margin_right = 26.0
 texture_margin_bottom = 26.0
 
 [node name="TutorialOverlay" type="CanvasLayer"]
+process_mode = 3
 layer = 20
 script = ExtResource("1_script")
 
@@ -33,9 +34,9 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Box" type="PanelContainer" parent="."]
-offset_left = 405.0
+offset_left = 425.0
 offset_top = 260.0
-offset_right = 875.0
+offset_right = 855.0
 offset_bottom = 400.0
 theme = ExtResource("3_theme")
 theme_override_styles/panel = SubResource("paper")
@@ -45,7 +46,7 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="Text" type="Label" parent="Box/VBox"]
-custom_minimum_size = Vector2(422, 0)
+custom_minimum_size = Vector2(382, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.12, 0.06, 1)
 theme_override_font_sizes/font_size = 19

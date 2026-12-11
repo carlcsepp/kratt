@@ -20,6 +20,7 @@ func _ready() -> void:
 	await test_visit_seen()
 	await test_disguise()
 	await test_far_job_and_answers()
+	await test_one_visit_a_day()
 	await test_evening_and_rent()
 	await test_market()
 	await test_ladder()
@@ -27,6 +28,8 @@ func _ready() -> void:
 	await test_five_days()
 	await test_fast_forward()
 	await test_map_art()
+	await test_exit_hints()
+	await test_dawn()
 	await test_tutorial()
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -73,6 +76,16 @@ func keep_busy(day: Node) -> void:
 		if card.is_queued_for_deletion() or card.job == "steal":
 			continue
 		day.play_card(card, day.spots[Balance.JOBS[card.job]["spot"]])
+
+
+## The ids of the smashed work spots, sorted.
+func smashed_spots(day: Node) -> Array:
+	var ids := []
+	for id in day.spots:
+		if day.spots[id].smashed:
+			ids.append(id)
+	ids.sort()
+	return ids
 
 
 ## A card of the given job from the hand, or a new one put into the hand.
@@ -135,7 +148,7 @@ func test_learning() -> void:
 	run_for(day, Balance.TRAVEL_SAME_MAP + Balance.JOBS["thresh"]["time"] + 0.5)
 	check(Run.coins == coins_before + Balance.JOBS["thresh"]["coins"], "a finished job pays its coins")
 	check(Run.skill["thresh"] == 1, "the kratt learned the job")
-	check(is_equal_approx(Run.job_time("thresh"), Balance.JOBS["thresh"]["time"] * Balance.LEARN_FACTOR), "the job is now 15% faster")
+	check(is_equal_approx(Run.job_time("thresh"), Balance.JOBS["thresh"]["time"] * Balance.LEARN_FACTOR), "the job is now faster")
 	check(day.current.is_empty() and day.orders.is_empty(), "the queue is empty again")
 	var bread_before: int = Run.bread
 	day.play_card(card_for(day, "bake"), day.spots["oven"])
@@ -160,18 +173,42 @@ func test_fuse_and_rampages() -> void:
 	check(Run.rampages == 0 and day.fuse < 1.5 and day.kratt.burning, "after that the fuse burns while the kratt is idle")
 	run_for(day, 1.5)
 	check(Run.rampages == 1, "a rampage when the fuse runs out")
-	var target := ""
-	for id in day.spots:
-		if day.spots[id].smashed:
-			target = id
-	check(target != "", "the rampage smashed a work spot")
+	check(smashed_spots(day) == ["hay_pile"], "it smashed the hay pile, where the kratt stood idle")
 	check(Run.suspicion >= 1, "the rampage raised suspicion")
-	for job in Balance.JOBS:
-		if Balance.JOBS[job]["spot"] == target:
-			check(not day.play_card(card_for(day, job), day.spots[target]), "no orders on a smashed spot")
-			break
-	run_for(day, Run.fuse_today() * 2.0 + 1.0)
+	check(not day.play_card(card_for(day, "straws"), day.spots["hay_pile"]), "no orders on a smashed spot")
+	# still standing at the smashed hay pile: the next rampage takes the nearest spot on this screen
+	var nearest := ""
+	var nearest_distance := INF
+	for id in day.spots:
+		if day.spots[id].smashed or Balance.SPOTS[id]["far"] or Balance.SPOTS[id]["map"] != day.kratt_map:
+			continue
+		var distance: float = day.kratt_feet.distance_to(day.spots[id].work_point())
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = id
+	run_for(day, Run.fuse_today() + 0.5)
+	var expected := ["hay_pile", nearest]
+	expected.sort()
+	check(Run.rampages == 2 and smashed_spots(day) == expected, "the next one smashes the nearest spot instead (%s)" % nearest)
+	run_for(day, Run.fuse_today() + 1.0)
 	check(Run.rampages == Balance.RAMPAGE_LIMIT and Run.ended and not Run.won, "the third rampage ends the run")
+	await done(day)
+
+	# a kratt idling as a scarecrow smashes the rye field it stands in, both of its pictures
+	day = new_day(33)
+	day.visit_time = 9999.0
+	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
+	day.toggle_disguise()
+	run_for(day, Run.fuse_today() + 2.5)
+	var field_parts: Array = day.spot_parts["field"]
+	var all_dark := field_parts.size() == 2
+	for part in field_parts:
+		all_dark = all_dark and part.smashed
+	check(Run.rampages == 1 and all_dark and not day.disguised, "a scarecrow kratt smashes the rye field it stands in, all of it")
+	var refused := true
+	for part in field_parts:
+		refused = refused and not day.play_card(card_for(day, "mow"), part)
+	check(refused, "neither part of a smashed field takes a card")
 	await done(day)
 
 
@@ -278,7 +315,7 @@ func test_far_job_and_answers() -> void:
 		"he keeps watching: the kratt coming back from the forest is seen")
 	await done(day)
 
-	# once he has seen it, talking doesn't help, and a suspicious pastor comes back
+	# once he has seen it, talking doesn't help, and even a suspicious pastor doesn't come back
 	day = new_day(15)
 	Run.suspicion = 1
 	day.visit_time = 3.0
@@ -287,9 +324,38 @@ func test_far_job_and_answers() -> void:
 	day.choose_option(1)
 	check(Run.suspicion == 1 + Balance.SEEN_SUSPICION, "the sermon doesn't help once he has seen the kratt")
 	run_for(day, Balance.SERMON_LEAVE + 0.5)
-	check(Run.suspicion >= Balance.SUSPICION_WATCHFUL and day.visit_number == 2 and day.visit_state == "none"
-		and day.visit_time > day.elapsed, "at suspicion %d he comes back for a second look" % Balance.SUSPICION_WATCHFUL)
+	run_for(day, 30.0, true)
+	check(Run.suspicion >= Balance.SUSPICION_WATCHFUL and day.visit_number == 1 and day.visit_state == "gone",
+		"at suspicion %d he still doesn't come back the same day" % Balance.SUSPICION_WATCHFUL)
 	await done(day)
+
+
+## Plays a whole day: keeps the kratt busy and answers the pastor. Returns how often he came.
+func play_whole_day(day: Node) -> int:
+	var arrivals := [0]
+	day.pastor_arrived.connect(func() -> void: arrivals[0] += 1)
+	var t := 0.0
+	while day.running and t < Balance.DAY_LENGTH + 5.0:
+		keep_busy(day)
+		if day.visit_state == "here" and day.visit_leave < 0.0:
+			day.choose_option(0 if Run.bread > 0 else 2)
+		day.step(0.05)
+		t += 0.05
+	return arrivals[0]
+
+
+func test_one_visit_a_day() -> void:
+	print("one visit a day")
+	var counts: Array = []
+	for day_number in range(2, Balance.DAYS + 1):
+		var day := new_day(40 + day_number, day_number)
+		Run.suspicion = Balance.SUSPICION_WATCHFUL   # suspicious enough for a second look, if there were one
+		Run.coins = 999
+		Run.charms.append("salt")                    # he doesn't notice the kratt, so it stays that way
+		counts.append(play_whole_day(day))
+		await done(day)
+	check(counts.count(1) == counts.size(),
+		"from day 2 the pastor comes exactly once a day, even when he's suspicious (%s)" % ", ".join(counts.map(str)))
 
 
 func test_evening_and_rent() -> void:
@@ -465,63 +531,151 @@ func test_fast_forward() -> void:
 	await done(day)
 
 
+## Runs the day the way the game does: it stands still while a tutorial tip has it paused.
+## Returns the id of the tip that came up, or "" if none did in that time.
+func run_until_tip(day: Node, tut: Node, seconds: float) -> String:
+	var t := 0.0
+	while t < seconds and day.running and not get_tree().paused:
+		day.step(0.05)
+		tut._process(0.05)
+		t += 0.05
+	return tut.overlay.step_id if get_tree().paused else ""
+
+
 func test_tutorial() -> void:
 	print("tutorial")
 	Run.tutorials_seen = {}
 	var day := new_day(24, 1)
 	check(day.tutorial == null, "tutorials never start on their own in the tests")
-	var tut = day.start_tutorial("day")
+	var tut = day.start_tutorial()
 	await get_tree().process_frame
 	var overlay = tut.overlay
-	check(overlay.is_showing() and overlay.blocking and overlay.in_tour() and overlay.tour.size() == 7,
-		"day 1 starts with a 7-step tour of the screen")
-	var all_found := true
-	var covered := false
-	for i in overlay.tour.size():
-		await get_tree().process_frame
-		var rects: Array = overlay.target_rects()
-		all_found = all_found and rects.size() == overlay.tour[i]["targets"].size()
-		for r in rects:
-			covered = covered or overlay.box.get_global_rect().intersects(r)
-		overlay._on_next()
-	check(all_found, "every step of the tour highlights something on screen")
-	check(not covered, "the text box never covers what it points at")
+	check(overlay.is_showing() and overlay.blocking and overlay.in_tour() and overlay.tour.size() == 1,
+		"day 1 opens with one short intro step")
+	check(get_tree().paused and not day.can_process() and overlay.can_process(),
+		"the game is paused while it is on screen, the tutorial isn't")
+	var rects: Array = overlay.target_rects()
+	check(rects.size() == 1 and not overlay.box.get_global_rect().intersects(rects[0]),
+		"it highlights the kratt without covering it")
+	overlay._on_next()
 	check(tut.stage == "first_card" and overlay.is_showing() and not overlay.blocking and overlay.step_id == "first_card",
 		"then it asks for the first card and lets the mouse through")
-	check(not day.day_started and day.elapsed == 0.0, "the clock waited during the tour")
+	check(not get_tree().paused, "the game isn't paused while the player plays that card")
+	check(not day.day_started and day.elapsed == 0.0, "the clock waited during the intro")
 	var card = tut.example_card()
 	day.play_card(card, day.spots[Balance.JOBS[card.job]["spot"]])
-	check(tut.stage == "tips" and Run.tutorials_seen.get("day", false) and overlay.step_id == "clock",
-		"the first card ends the tour and a tip says the clock is running")
-	run_for(day, 20.0)
-	await get_tree().process_frame
-	check(tut.tips_shown.has("learned") and tut.tips_shown.has("fuse"),
-		"tips when the kratt first learns a job and when its fuse first burns")
+	check(tut.stage == "tips" and Run.is_tutorial_seen("intro") and overlay.step_id == "clock" and overlay.blocking,
+		"the first card ends the intro, and a tip says the clock is running")
+	check(get_tree().paused, "tips pause the game")
+	# with the day running for real, nothing moves while the tip is up
+	day.set_process(true)
+	var before: float = day.elapsed
+	for i in 5:
+		await get_tree().process_frame
+	check(day.elapsed == before and overlay.step_id == "clock", "the day doesn't go on behind a tip")
+	overlay._on_next()
+	check(not overlay.is_showing() and not get_tree().paused, "OK closes the tip and the game goes on")
+	for i in 5:
+		await get_tree().process_frame
+	check(day.elapsed > before, "the day runs again after OK")
+	day.set_process(false)
+	day.play_card(card_for(day, "mend"), day.spots["workbench"])
+	check(not overlay.is_showing(), "nothing to say about a second order")
+	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
+	check(overlay.step_id == "queue" and get_tree().paused, "a tip when the kratt's orders are full")
+	overlay._on_next()
+	var tips: Array = []
+	var texts: Array = []
+	var always_paused := true
+	for i in 8:
+		var id := run_until_tip(day, tut, 40.0)
+		if id == "":
+			break
+		tips.append(id)
+		texts.append(overlay.text_label.text)
+		always_paused = always_paused and get_tree().paused and overlay.blocking
+		overlay._on_next()
+		if tips.has("suspicion"):
+			break
+	check(tips.has("learned") and tips.has("fuse") and tips.has("rampage") and tips.has("suspicion"),
+		"tips come up when the kratt learns a job, its fuse burns, it rampages and suspicion rises (%s)" % ", ".join(tips))
+	check(tips.find("learned") < tips.find("fuse") and tips.find("fuse") < tips.find("rampage"),
+		"each one when it happens, not before")
+	check(always_paused, "every tip pauses the game")
+	var no_numbers := true
+	for text in texts:
+		no_numbers = no_numbers and not text.contains("%")
+	check(no_numbers, "no tip gives the exact speed-up")
+	var once := true
+	for id in tips:
+		once = once and tips.count(id) == 1 and Run.is_tutorial_seen(id)
+	check(once, "each tip is shown once and remembered")
 	await done(day)
+	check(not get_tree().paused, "leaving the day never leaves the game paused")
 
 	Run.tutorials_seen = {}
 	day = new_day(25, 1)
-	tut = day.start_tutorial("day")
+	tut = day.start_tutorial()
 	await get_tree().process_frame
 	tut.overlay._on_skip()
-	check(not tut.overlay.is_showing() and not Run.tutorials_on() and tut.stage == "done",
+	check(not tut.overlay.is_showing() and not get_tree().paused and not Run.tutorials_on() and tut.stage == "done",
 		"Skip tutorial turns all of the tutorial off")
 	await done(day)
 
-	Run.tutorials_seen = {}
+	# a tip that comes up while a card is being dragged waits until it is dropped
+	for id in Run.TUTORIALS:
+		Run.tutorials_seen[id] = not id in ["intro", "suspicion", "fuse"]
+	day = new_day(30, 2)
+	day.visit_time = 9999.0
+	tut = day.start_tutorial()
+	await get_tree().process_frame
+	check(tut.stage == "tips" and not tut.overlay.is_showing(), "there is no intro after day 1")
+	var dragged = card_for(day, "chop")
+	dragged.force_drag({"type": "card", "card": dragged, "job": "chop"}, null)
+	day.add_suspicion(1, "")
+	check(not tut.overlay.is_showing() and not get_tree().paused, "no tip pops up in the middle of a drag")
+	get_viewport().gui_cancel_drag()
+	tut._process(0.0)
+	check(tut.overlay.step_id == "suspicion" and get_tree().paused, "it shows once the card is dropped")
+	tut.overlay._on_next()
+	# the fuse burns during a drag, but the dropped card puts the kratt back to work
+	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
+	run_for(day, Balance.TRAVEL_SAME_MAP + Run.job_time("straws") + 0.1)
+	dragged = card_for(day, "mend")
+	dragged.force_drag({"type": "card", "card": dragged, "job": "mend"}, null)
+	run_for(day, 1.0)
+	tut._process(0.0)
+	check(tut.queue.size() == 1 and not tut.overlay.is_showing(), "the fuse tip waits for the drag too")
+	day.play_card(dragged, day.spots["workbench"])
+	get_viewport().gui_cancel_drag()
+	day.step(0.05)
+	tut._process(0.0)
+	check(not tut.overlay.is_showing() and not Run.is_tutorial_seen("fuse") and tut.queue.is_empty(),
+		"and is dropped if the kratt is working again by then, to come up the next time")
+	run_for(day, Balance.TRAVEL_SAME_MAP + Run.job_time("mend") + 1.0)
+	tut._process(0.0)
+	check(tut.overlay.step_id == "fuse", "which it does")
+	tut.overlay._on_next()
+	await done(day)
+
+	# the pastor's tips: only those are left to see
+	for id in Run.TUTORIALS:
+		Run.tutorials_seen[id] = not id.begins_with("pastor")
 	day = new_day(26, 2)
-	tut = day.start_tutorial("pastor")
+	tut = day.start_tutorial()
 	day.visit_time = 14.0
 	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
-	run_for(day, 3.0)
-	await get_tree().process_frame
-	check(tut.overlay.is_showing() and tut.overlay.step_id == "coming", "a tip when the pastor first comes up the road")
+	check(run_until_tip(day, tut, 5.0) == "pastor_coming" and day.visit_state == "coming",
+		"a tip when the pastor first comes up the road")
+	tut.overlay._on_next()
 	day.toggle_disguise()
-	run_for(day, 12.0)
-	check(day.visit_state == "here" and tut.overlay.step_id == "answer" and Run.tutorials_seen.get("pastor", false),
+	check(run_until_tip(day, tut, 15.0) == "pastor_answer" and day.visit_state == "here",
 		"and one when he first wants an answer")
+	tut.overlay._on_next()
+	check(not get_tree().paused and Run.is_tutorial_seen("pastor_coming") and Run.is_tutorial_seen("pastor_answer"),
+		"after OK the player can answer him")
 	day.choose_option(0)
-	check(not tut.overlay.is_showing(), "answering him closes it")
+	check(run_until_tip(day, tut, 30.0) == "", "nothing more to explain that day")
 	await done(day)
 
 	Run.tutorials_seen = {}
@@ -531,24 +685,145 @@ func test_tutorial() -> void:
 	await get_tree().process_frame
 	var tour = market.start_tutorial()
 	await get_tree().process_frame
-	check(tour.is_showing() and tour.tour.size() == 4, "the first night market has a 4-step tour")
+	check(tour.is_showing() and tour.tour.size() == 4 and get_tree().paused, "the first night market has a 4-step tour")
 	for i in 4:
 		await get_tree().process_frame
 		tour._on_next()
-	check(market.tutorial == null and Run.tutorials_seen.get("market", false), "finishing it marks it as seen")
+	check(market.tutorial == null and Run.tutorials_seen.get("market", false) and not get_tree().paused,
+		"finishing it marks it as seen")
 	await done(market)
 
-	Run.tutorials_seen = {}
 	var title = load("res://scenes/title.tscn").instantiate()
 	add_child(title)
 	await get_tree().process_frame
-	check(title.tutorial_button.text == "TUTORIAL: ON", "the title screen shows the tutorial is on")
-	title._toggle_tutorial()
-	check(title.tutorial_button.text == "TUTORIAL: OFF" and not Run.tutorials_on(), "and can turn it off")
-	title._toggle_tutorial()
-	check(Run.tutorials_on() and not Run.tutorials_seen.get("day", true), "and back on")
+	check(not title.has_node("TutorialButton"), "the title screen has no tutorial switch")
+	check(title.get_node("Menu/Logo").texture != null and title.play_button.text == "Play"
+		and title.how_to_button.text == "How to play" and title.play_button.has_focus(),
+		"the menu: the KRATT logo, then Play and How to play")
+	check(title.eye.modulate.a == 0.0, "the skull's eye is dark")
+	title.play_button.mouse_entered.emit()
+	await get_tree().create_timer(0.6).timeout
+	check(title.eye.modulate.a > 0.95, "with the mouse on Play it glows")
+	title.play_button.mouse_exited.emit()
+	await get_tree().create_timer(0.4).timeout
+	check(title.eye.modulate.a < 0.05, "and goes dark again when the mouse leaves")
+	title.how_to_button.pressed.emit()
+	check(title.overlay.visible, "How to play opens the rules")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	title._unhandled_input(esc)
+	check(not title.overlay.visible, "and Esc closes them")
+	# a settings file from an older version that skipped the tutorial doesn't turn it off
+	var old := ConfigFile.new()
+	for id in Run.TUTORIALS:
+		old.set_value("tutorials_seen", id, true)
+	old.save("user://test_settings.cfg")
+	Run.tutorials_seen = {}
+	Run.load_settings("user://test_settings.cfg")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
+	check(Run.tutorials_on() and not Run.is_tutorial_seen("intro"), "the tutorial is on every time the game starts")
+	var f11 := InputEventKey.new()
+	f11.keycode = KEY_F11
+	f11.pressed = true
+	Run._unhandled_input(f11)
+	check(Run.fullscreen, "F11 turns full screen on")
+	Run._unhandled_input(f11)
+	check(not Run.fullscreen, "and off again")
+	check(Run.process_mode == Node.PROCESS_MODE_ALWAYS, "F11 works while a tip pauses the game")
 	await done(title)
 	Run.tutorials_seen = {}
+
+
+func test_dawn() -> void:
+	print("the dawn")
+	var day := new_day(31, 3)
+	check(not day.has_node("Dawn"), "no dawn in the tests unless asked for")
+	var dawn = day.play_dawn()
+	await get_tree().process_frame
+	check(dawn.title.text == "Day 3" and get_tree().paused and not day.can_process(),
+		"the dawn shows the day's number while the game waits")
+	var took_over := [false]
+	dawn.finished.connect(func() -> void: took_over[0] = true)
+	var mat: ShaderMaterial = dawn.picture.material
+	check(mat.get_shader_parameter("pan") == 0.0, "after the first day it starts on the farm at night")
+	dawn._tween.custom_step(2.0)
+	var light_early: float = mat.get_shader_parameter("light")
+	dawn._tween.custom_step(dawn.hand_over_at - 2.2)
+	check(light_early < 0.25 and not took_over[0] and dawn.title.modulate.a > 0.99,
+		"the moon goes down, the sun slowly lights up the farm, and the title shows")
+	dawn._tween.custom_step(0.3)
+	check(took_over[0] and not get_tree().paused and dawn.root.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"then the day takes over")
+	await get_tree().create_timer(dawn.FADE_OUT + 0.2).timeout
+	await get_tree().process_frame
+	check(not is_instance_valid(dawn), "and the dawn fades away")
+	await done(day)
+
+	day = new_day(34, 2)
+	dawn = day.play_dawn()
+	await get_tree().process_frame
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	dawn._input(click)
+	check(dawn.is_over() and not get_tree().paused, "a click skips it")
+	await done(day)
+
+	day = new_day(35, 1)
+	dawn = day.play_dawn()
+	mat = dawn.picture.material
+	check(dawn.title.text == "Day 1" and mat.get_shader_parameter("pan") >= dawn.PAN_FROM,
+		"before day 1 the view starts out in the dark, above the farm")
+	dawn._tween.custom_step(dawn.PAN_TIME / 2.0)
+	var halfway: float = mat.get_shader_parameter("pan")
+	dawn._tween.custom_step(dawn.PAN_TIME / 2.0)
+	check(halfway > 0.0 and halfway < dawn.PAN_FROM and mat.get_shader_parameter("pan") == 0.0,
+		"and comes down onto it")
+	check(dawn.hand_over_at > dawn.HAND_OVER, "then the dawn plays as on other days")
+	await done(day)
+	check(not get_tree().paused, "leaving the day during the dawn never leaves the game paused")
+
+
+func test_exit_hints() -> void:
+	print("the way to the other screen")
+	var day := new_day(29)
+	var door = day.barn_door
+	var barn = day.farm_barn
+	var tag = door.get_node("Tag")
+	day.show_map("barn")
+	check(not door.hint and not tag.visible, "the barn door doesn't glow on its own")
+	var water = card_for(day, "water")
+	water.force_drag({"type": "card", "card": water, "job": "water"}, null)
+	check(day.drag_job == "water" and door.hint and day.farm_tab.hint and not day.barn_tab.hint,
+		"picking up a card for the farmstead in the barn lights up the door and the Farmstead tab")
+	check(tag.visible and tag.text.contains("farmstead") and tag.get_global_rect().intersects(day.barn_map.get_global_rect())
+		and day.barn_map.get_global_rect().encloses(tag.get_global_rect()), "with a tag on screen that says where it leads")
+	day.show_map("farm")
+	check(not door.hint and not barn.hint and not day.farm_tab.hint and day.spots["well"].hint,
+		"over on the farmstead the well glows instead")
+	day.show_map("barn")
+	check(door.hint, "and back in the barn the door again")
+	get_viewport().gui_cancel_drag()
+	check(day.drag_job == "" and not door.hint and not day.farm_tab.hint and not tag.visible,
+		"letting go of the card turns it off")
+	day.show_map("farm")
+	var bake = card_for(day, "bake")
+	bake.force_drag({"type": "card", "card": bake, "job": "bake"}, null)
+	check(barn.hint and day.barn_tab.hint and not door.hint and not day.farm_tab.hint,
+		"a barn card on the farmstead lights up the barn and the Barn tab")
+	get_viewport().gui_cancel_drag()
+	var chop = card_for(day, "chop")
+	chop.force_drag({"type": "card", "card": chop, "job": "chop"}, null)
+	check(not barn.hint and not day.barn_tab.hint and not day.farm_tab.hint and day.spots["woodpile"].hint,
+		"a card for this screen only lights up its work spot")
+	get_viewport().gui_cancel_drag()
+	var wood = card_for(day, "forest_wood")
+	day.show_map("barn")
+	wood.force_drag({"type": "card", "card": wood, "job": "forest_wood"}, null)
+	check(door.hint and day.farm_tab.hint, "the forest is through the door too")
+	get_viewport().gui_cancel_drag()
+	await done(day)
 
 
 func test_map_art() -> void:

@@ -77,6 +77,17 @@ func _ready() -> void:
 	var end = load("res://scenes/end.tscn").instantiate()
 	add_child(end)
 	await shot("7_end")
+
+	# the dawn before day 2, with the sun up and the title showing
+	Run.new_run(3)
+	Run.day = 2
+	day = load("res://scenes/day.tscn").instantiate()
+	add_child(day)
+	day.set_process(false)
+	var dawn = day.play_dawn()
+	dawn._tween.custom_step(dawn.hand_over_at - 0.4)
+	await shot("8_dawn")
+	get_tree().paused = false
 	get_tree().quit()
 
 

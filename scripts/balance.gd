@@ -27,13 +27,16 @@ const RAMPAGE_LIMIT := 3           # the third rampage kills you
 const SUSPICION_LIMIT := 5         # full suspicion brings the torch mob
 const SEEN_SUSPICION := 2          # the pastor catches sight of the kratt
 const RAMPAGE_SUSPICION := 2       # the whole village hears a rampage
-const SUSPICION_WATCHFUL := 3      # from this much suspicion the pastor comes back for a second look
+const SUSPICION_WATCHFUL := 3      # from this much suspicion the pastor comes back for a second look,
+								   # on days that have one in SECOND_VISIT_TIMES
 
-# --- The pastor's visits (once a day, twice once suspicion reaches SUSPICION_WATCHFUL) ---
+# --- The pastor's visits (once a day from day 2) ---
 # While he is at the farm he keeps watching: the kratt must stay out of sight until he leaves.
 # -1 means no visit that day: the first day is a quiet one.
 const VISIT_TIMES := [-1.0, 60.0, 40.0, 75.0, 50.0]   # seconds into the day, per day
-const SECOND_VISIT_TIMES := [-1.0, 100.0, 92.0, 104.0, 96.0]   # his second look, when he's suspicious
+# A second look the same day once suspicion reaches SUSPICION_WATCHFUL. Off (-1): he comes once a
+# day. To bring it back on a day, put a time there (it used to be 100, 92, 104, 96 for days 2-5).
+const SECOND_VISIT_TIMES := [-1.0, -1.0, -1.0, -1.0, -1.0]
 const VISIT_WARNING := 12.0        # warning banner this many seconds before he arrives
 const VISIT_PATIENCE := 15.0       # seconds he waits for an answer
 const BRIBE_LEAVE := 2.0           # seconds until he leaves after each answer

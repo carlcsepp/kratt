@@ -54,13 +54,13 @@ func start_tutorial() -> CanvasLayer:
 	tutorial.tour_finished.connect(_on_tutorial_finished)
 	tutorial.start_tour([
 		{"targets": [$CardsPanel],
-			"text": "The night market. Task cards you buy here go into your deck, so you'll draw those jobs more often. Long jobs keep the kratt busy; others pay better."},
+			"text": "Cards you buy go into your deck. Long jobs keep the kratt busy; others pay better."},
 		{"targets": [$CharmsPanel],
-			"text": "Folk charms help you for the rest of the run, like a slower fuse or a kratt the pastor doesn't notice. Temporary is the odd one: it takes away %d suspicion, once." % Balance.TEMPORARY_SUSPICION},
+			"text": "Charms help you for the rest of the run."},
 		{"targets": [$ForgetPanel],
-			"text": "Make the kratt forget a job it has learned. A forgotten job takes longer again, so it keeps the kratt busy for longer. Good for fillers like Count the Straws."},
+			"text": "Make the kratt forget a job and it gets slow at it again. Slow jobs keep it busy longer."},
 		{"targets": [[$TopBar/Stats, $TopBar/CoinsPlate], start_button], "next": "Got it",
-			"text": "The rent goes up every day (%d tomorrow). When you're done here, start the next day." % next_rent()},
+			"text": "Rent goes up every day: %d coins tomorrow. Start the next day when you're ready." % next_rent()},
 	])
 	return tutorial
 
