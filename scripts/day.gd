@@ -811,10 +811,11 @@ func update_ui() -> void:
 	if fast:
 		clock_label.text = "%d:%02d left   >> x%d" % [floori(left / 60.0), floori(left) % 60, Balance.FAST_FORWARD]
 	clock_label.modulate = Color(1.0, 0.62, 0.3) if fast else Color.WHITE
-	coins_label.text = "Coins %d\nrent %d tonight" % [Run.coins, Run.rent_today()]
-	bread_label.text = "Bread %d" % Run.bread
-	suspicion_label.text = "Suspicion %d/%d" % [Run.suspicion, Balance.SUSPICION_LIMIT]
-	rampage_label.text = "Rampages %d/%d" % [Run.rampages, Balance.RAMPAGE_LIMIT]
+	# the top bar shows icons, so only the numbers go here; coins count up to tonight's rent
+	coins_label.text = "%d/%d" % [Run.coins, Run.rent_today()]
+	bread_label.text = "%d" % Run.bread
+	suspicion_label.text = "%d/%d" % [Run.suspicion, Balance.SUSPICION_LIMIT]
+	rampage_label.text = "%d/%d" % [Run.rampages, Balance.RAMPAGE_LIMIT]
 	timeline.now = clampf(elapsed / Balance.DAY_LENGTH, 0.0, 1.0)
 	timeline.visit_at = -1.0 if visit_state == "gone" or not pastor_today else visit_time / Balance.DAY_LENGTH
 	var who := "Pastor" if visit_number == 1 else "Pastor again"

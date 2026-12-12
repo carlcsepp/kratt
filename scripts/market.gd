@@ -10,8 +10,10 @@ const Balance = preload("res://scripts/balance.gd")
 const TutorialOverlay = preload("res://scenes/tutorial_overlay.tscn")
 
 @onready var title_label: Label = $TopBar/Title
-@onready var stats_label: Label = $TopBar/Stats
-@onready var coins_label: Label = $TopBar/CoinsPlate/Coins
+@onready var bread_label: Label = $TopBar/Stats/Bread
+@onready var suspicion_label: Label = $TopBar/Stats/Suspicion
+@onready var rampage_label: Label = $TopBar/Stats/Rampages
+@onready var coins_label: Label = $TopBar/CoinsPlate/Row/Coins
 @onready var offers_box: VBoxContainer = $CardsPanel/Offers
 @onready var charms_box: VBoxContainer = $CharmsPanel/Charms
 @onready var owned_label: Label = $CharmsPanel/OwnedCharms
@@ -78,9 +80,11 @@ func next_rent() -> int:
 
 func rebuild() -> void:
 	title_label.text = "Night market after day %d" % Run.day
-	stats_label.text = "Bread %d   Suspicion %d/%d   Rampages %d/%d\nRent tomorrow: %d coins" % [
-		Run.bread, Run.suspicion, Balance.SUSPICION_LIMIT, Run.rampages, Balance.RAMPAGE_LIMIT, next_rent()]
-	coins_label.text = "Coins %d" % Run.coins
+	# icons stand in for the words; the coins count up to tomorrow's rent
+	bread_label.text = "%d" % Run.bread
+	suspicion_label.text = "%d/%d" % [Run.suspicion, Balance.SUSPICION_LIMIT]
+	rampage_label.text = "%d/%d" % [Run.rampages, Balance.RAMPAGE_LIMIT]
+	coins_label.text = "%d/%d" % [Run.coins, next_rent()]
 	for box in [offers_box, charms_box, deck_box]:
 		for child in box.get_children():
 			box.remove_child(child)

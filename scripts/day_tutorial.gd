@@ -1,8 +1,9 @@
 extends Node
-## The tutorial on the day screen. It explains each thing when it first matters, not before:
-## day 1 opens with the kratt and one card to play, and after that a short tip comes up the first
-## time something happens: the clock starts, the kratt's orders are full, it learns a job, its
-## fuse burns, a rampage, suspicion, bread, the pastor coming and waiting for an answer.
+## The tutorial on the day screen. Day 1 opens with the kratt, the two ways to lose it (rampages
+## and suspicion, the burst and the eye in the top bar) and one card to play. After that it explains
+## each thing when it first matters: a short tip comes up the first time something happens: the
+## clock starts, the kratt's orders are full, it learns a job, its fuse burns, a rampage,
+## suspicion, bread, the pastor coming and waiting for an answer.
 ## The game is paused while a tip is on screen (tutorial_overlay.gd does that) and goes on when
 ## the player presses OK. Only "drag this card there" lets the game run, so the card can be played.
 ## Every tip is shown once and remembered between runs (Run.tutorials_seen), so one that never
@@ -51,6 +52,10 @@ func start(day_node: Node) -> void:
 		overlay.start_tour([
 			{"targets": [day.kratt], "enter": Callable(day, "show_map").bind("barn"),
 				"text": "This is your kratt, a farmhand of sticks and straw. It does any job you give it."},
+			{"targets": [day.rampage_label, [day.get_node("Bottom/KrattPanel/FuseTitle"), day.fuse_bar, day.fuse_label]],
+				"text": "Keep it busy. With no work its fuse burns down, then it rampages and smashes things. The burst counts rampages. The third one kills you."},
+			{"targets": [day.suspicion_label],
+				"text": "The eye is the village's suspicion. Thefts, rampages and the pastor seeing the kratt raise it. At %d, they come with torches." % Balance.SUSPICION_LIMIT},
 		])
 	else:
 		stage = "tips"

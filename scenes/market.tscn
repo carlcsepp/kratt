@@ -1,9 +1,13 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/market.gd" id="1_market"]
-[ext_resource type="Theme" path="res://ui/folk_theme.tres" id="2_folk"]
-[ext_resource type="Texture2D" path="res://art/handdrawn/tavern_backdrop.png" id="3_tavern"]
-[ext_resource type="Texture2D" path="res://art/handdrawn/market_paper.png" id="4_paper"]
+[ext_resource type="Script" uid="uid://b5r0v4scq224q" path="res://scripts/market.gd" id="1_market"]
+[ext_resource type="Theme" uid="uid://dx45px02y6of8" path="res://ui/folk_theme.tres" id="2_folk"]
+[ext_resource type="Texture2D" uid="uid://bsi602qwxeab3" path="res://art/folk/night_market.png" id="3_backdrop"]
+[ext_resource type="Texture2D" uid="uid://4hbbwjh7vjum" path="res://art/assets/market_paper.png" id="4_paper"]
+[ext_resource type="Texture2D" uid="uid://ck3shgga1qof3" path="res://art/icons/coin.svg" id="5_coin"]
+[ext_resource type="Texture2D" uid="uid://bujfmlc6nooc4" path="res://art/icons/bread.svg" id="6_bread"]
+[ext_resource type="Texture2D" uid="uid://t48xkspb2v8d" path="res://art/icons/eye.svg" id="7_eye"]
+[ext_resource type="Texture2D" uid="uid://c107exx05jtvh" path="res://art/icons/burst.svg" id="8_burst"]
 
 [sub_resource type="StyleBoxFlat" id="top_bar"]
 bg_color = Color(0.086, 0.067, 0.051, 1)
@@ -85,6 +89,9 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.94, 0.9, 0.66, 1)
 
+[sub_resource type="StyleBoxEmpty" id="icon_pad"]
+content_margin_left = 30.0
+
 [node name="Market" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -103,7 +110,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_tavern")
+texture = ExtResource("3_backdrop")
 expand_mode = 1
 stretch_mode = 6
 
@@ -126,18 +133,93 @@ theme_override_font_sizes/font_size = 30
 text = "Night market"
 vertical_alignment = 1
 
-[node name="Stats" type="Label" parent="TopBar"]
+[node name="Stats" type="Control" parent="TopBar"]
 layout_mode = 0
-offset_left = 470.0
+offset_left = 640.0
 offset_top = 6.0
 offset_right = 864.0
 offset_bottom = 58.0
+mouse_filter = 2
+
+[node name="Bread" type="Label" parent="TopBar/Stats"]
+layout_mode = 0
+offset_left = 7.0
+offset_right = 75.0
+offset_bottom = 52.0
+tooltip_text = "Bread"
+mouse_filter = 1
 theme_type_variation = &"NightLabel"
 theme_override_font_sizes/font_size = 16
-text = "Bread 0   Suspicion 0/5   Rampages 0/3
-Rent tomorrow: 0 coins"
-horizontal_alignment = 2
+theme_override_styles/normal = SubResource("icon_pad")
+text = "0"
 vertical_alignment = 1
+
+[node name="Icon" type="TextureRect" parent="TopBar/Stats/Bread"]
+self_modulate = Color(0.88, 0.8, 0.66, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = 0.0
+offset_top = 14.0
+offset_right = 24.0
+offset_bottom = 38.0
+rotation = -0.7853982
+pivot_offset = Vector2(12, 12)
+mouse_filter = 2
+texture = ExtResource("6_bread")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Suspicion" type="Label" parent="TopBar/Stats"]
+layout_mode = 0
+offset_left = 87.0
+offset_right = 165.0
+offset_bottom = 52.0
+tooltip_text = "Suspicion"
+mouse_filter = 1
+theme_type_variation = &"NightLabel"
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("icon_pad")
+text = "0/5"
+vertical_alignment = 1
+
+[node name="Icon" type="TextureRect" parent="TopBar/Stats/Suspicion"]
+self_modulate = Color(0.88, 0.8, 0.66, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = -1.0
+offset_top = 17.0
+offset_right = 25.0
+offset_bottom = 35.0
+mouse_filter = 2
+texture = ExtResource("7_eye")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Rampages" type="Label" parent="TopBar/Stats"]
+layout_mode = 0
+offset_left = 173.0
+offset_right = 224.0
+offset_bottom = 52.0
+tooltip_text = "Rampages"
+mouse_filter = 1
+theme_type_variation = &"NightLabel"
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("icon_pad")
+text = "0/3"
+vertical_alignment = 1
+
+[node name="Icon" type="TextureRect" parent="TopBar/Stats/Rampages"]
+self_modulate = Color(0.88, 0.8, 0.66, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = 2.0
+offset_top = 15.0
+offset_right = 24.0
+offset_bottom = 37.0
+mouse_filter = 2
+texture = ExtResource("8_burst")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="CoinsPlate" type="Panel" parent="TopBar"]
 layout_mode = 0
@@ -145,19 +227,37 @@ offset_left = 882.0
 offset_top = 13.0
 offset_right = 1041.0
 offset_bottom = 52.0
+tooltip_text = "Coins / rent due tomorrow"
 theme_override_styles/panel = SubResource("coins_plate")
 
-[node name="Coins" type="Label" parent="TopBar/CoinsPlate"]
+[node name="Row" type="HBoxContainer" parent="TopBar/CoinsPlate"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="TopBar/CoinsPlate/Row"]
+self_modulate = Color(0.2, 0.12, 0.05, 1)
+texture_filter = 4
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Coins" type="Label" parent="TopBar/CoinsPlate/Row"]
+layout_mode = 2
+size_flags_vertical = 1
 theme_override_colors/font_color = Color(0.2, 0.12, 0.05, 1)
 theme_override_font_sizes/font_size = 22
-text = "Coins 0"
-horizontal_alignment = 1
+text = "0/35"
 vertical_alignment = 1
 
 [node name="CardsPanel" type="Panel" parent="."]

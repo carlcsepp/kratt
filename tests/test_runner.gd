@@ -550,13 +550,26 @@ func test_tutorial() -> void:
 	var tut = day.start_tutorial()
 	await get_tree().process_frame
 	var overlay = tut.overlay
-	check(overlay.is_showing() and overlay.blocking and overlay.in_tour() and overlay.tour.size() == 1,
-		"day 1 opens with one short intro step")
+	check(overlay.is_showing() and overlay.blocking and overlay.in_tour() and overlay.tour.size() == 3,
+		"day 1 opens with a short intro: the kratt, then rampages and suspicion")
 	check(get_tree().paused and not day.can_process() and overlay.can_process(),
 		"the game is paused while it is on screen, the tutorial isn't")
 	var rects: Array = overlay.target_rects()
 	check(rects.size() == 1 and not overlay.box.get_global_rect().intersects(rects[0]),
 		"it highlights the kratt without covering it")
+	overlay._on_next()
+	rects = overlay.target_rects()
+	var box: Rect2 = overlay.box.get_global_rect()
+	check(rects.size() == 2 and rects[0].encloses(day.rampage_label.get_global_rect())
+		and rects[1].encloses(day.fuse_bar.get_global_rect()) and not box.intersects(rects[0]) and not box.intersects(rects[1])
+		and overlay.text_label.text.contains("rampage"),
+		"next it explains rampages, lighting up the burst in the top bar and the idle fuse")
+	overlay._on_next()
+	rects = overlay.target_rects()
+	box = overlay.box.get_global_rect()
+	check(rects.size() == 1 and rects[0].encloses(day.suspicion_label.get_global_rect()) and not box.intersects(rects[0])
+		and overlay.text_label.text.contains("suspicion") and get_tree().paused,
+		"then suspicion, lighting up the eye, still paused")
 	overlay._on_next()
 	check(tut.stage == "first_card" and overlay.is_showing() and not overlay.blocking and overlay.step_id == "first_card",
 		"then it asks for the first card and lets the mouse through")
