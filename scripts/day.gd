@@ -5,16 +5,19 @@ extends Control
 ## its idle fuse burns whenever it has nothing to do, and when the fuse runs out it goes on a
 ## rampage. The deck never runs out: played cards are shuffled back in when the draw pile is empty.
 ## Keep the kratt out of the pastor's sight while he visits, and pay the rent in the evening.
-## Every day opens with the dawn (scenes/dawn.tscn): the sun comes up and "Day 2" shows.
+## Day 1 opens with the kratt being made (scenes/forging.tscn); every other day opens with the
+## dawn (scenes/dawn.tscn): the sun comes up and "Day 2" shows.
 ## Day 1 is a quiet day with a long fuse and no pastor. The tutorial (scripts/day_tutorial.gd)
 ## opens day 1 and explains each thing the first time it happens. Hold Shift to run the day faster.
 ## While a card is dragged, its work spot glows, or, if the spot is on the other screen, the way
-## there does (the barn door or the barn, and the tab).
+## there does (the barn door or the barn). The Barn and Farmstead names in the top bar only show
+## which screen you are on.
 
 const Balance = preload("res://scripts/balance.gd")
 const CardScene = preload("res://scenes/card.tscn")
 const DayTutorial = preload("res://scripts/day_tutorial.gd")
 const DawnScene = preload("res://scenes/dawn.tscn")
+const ForgingScene = preload("res://scenes/forging.tscn")
 
 ## The tutorial listens to these.
 signal card_played(job: String)
@@ -24,8 +27,8 @@ signal suspicion_raised(amount: int)
 signal visit_warning(number: int)
 signal pastor_arrived
 
-const INK := Color(0.08, 0.07, 0.06)
 const ORANGE := Color(0.91, 0.35, 0.05)
+const FUSE_CALM := Color(0.2, 0.13, 0.07)  # the fuse while it isn't burning: ink (it burns ORANGE)
 
 @onready var barn_map: Control = $Maps/BarnMap
 @onready var farm_map: Control = $Maps/FarmMap
@@ -50,7 +53,7 @@ const ORANGE := Color(0.91, 0.35, 0.05)
 @onready var fuse_bar: ProgressBar = $Bottom/KrattPanel/FuseBar
 @onready var fuse_label: Label = $Bottom/KrattPanel/FuseLabel
 @onready var disguise_button: Button = $Bottom/KrattPanel/DisguiseButton
-@onready var hand_box: HBoxContainer = $Bottom/Hand
+@onready var hand_box: Control = $Bottom/Hand       # the fanned hand of cards (scripts/hand.gd)
 @onready var deck_label: Label = $Bottom/DeckPanel/DeckLabel
 @onready var dialogue: Control = $Dialogue
 @onready var dialogue_line: Label = $Dialogue/Line
@@ -107,30 +110,27 @@ func _ready() -> void:
 				spots[child.spot_id] = child
 				spot_parts[child.spot_id] = spot_parts.get(child.spot_id, []) + [child]
 				child.day = self
-	barn_tab.day = self
-	farm_tab.day = self
-	barn_tab.pressed.connect(show_map.bind("barn"))
-	farm_tab.pressed.connect(show_map.bind("farm"))
 	barn_door.day = self
 	farm_barn.day = self
 	disguise_button.pressed.connect(toggle_disguise)
 	for i in option_buttons.size():
 		option_buttons[i].pressed.connect(choose_option.bind(i))
 	evening_button.pressed.connect(_on_evening_continue)
-	$Bottom/DeckPanel/HintLabel.text = "Drag a card onto the place it names. Hold Shift to speed up."
+	hand_box.day = self
+	$Bottom/DeckPanel/HintLabel.text = "Drag a card onto the place in its picture. Hold Shift to speed up."
 	start_day()
 	if not Run.testing:
 		play_dawn()
 
 
-## The dawn before the day; before day 1 the view comes down onto the farm out of the dark.
+## The cutscene before the day: on day 1 the kratt is made, on the other days the dawn.
 ## The tutorial, if there is one, starts when the day takes over.
 func play_dawn() -> CanvasLayer:
-	var dawn := DawnScene.instantiate()
-	add_child(dawn)
-	dawn.finished.connect(_after_dawn)
-	dawn.play(Run.day, Run.day == 1)
-	return dawn
+	var cutscene: CanvasLayer = (ForgingScene if Run.day == 1 else DawnScene).instantiate()
+	add_child(cutscene)
+	cutscene.finished.connect(_after_dawn)
+	cutscene.play(Run.day)
+	return cutscene
 
 
 func _after_dawn() -> void:
@@ -769,7 +769,7 @@ func set_drag_job(job: String) -> void:
 
 
 ## If the dragged card's work spot is on the other screen, the way there lights up:
-## the barn door or the barn on this screen, and the other screen's tab.
+## the barn door or the barn on this screen.
 func update_exit_hints() -> void:
 	var to := ""
 	if drag_job != "":
@@ -778,8 +778,6 @@ func update_exit_hints() -> void:
 			to = map_id
 	barn_door.set_hint(to == "farm")
 	farm_barn.set_hint(to == "barn")
-	barn_tab.set_hint(to == "barn")
-	farm_tab.set_hint(to == "farm")
 
 
 func show_banner(text: String) -> void:
@@ -870,7 +868,10 @@ func update_ui() -> void:
 	if burning_now != fuse_burning_style:
 		fuse_burning_style = burning_now
 		var fill := StyleBoxFlat.new()
-		fill.bg_color = ORANGE if burning_now else INK
+		fill.bg_color = ORANGE if burning_now else FUSE_CALM
+		fill.set_border_width_all(2)
+		fill.border_color = Color(0.07, 0.05, 0.035)
+		fill.set_corner_radius_all(5)
 		fuse_bar.add_theme_stylebox_override("fill", fill)
 	disguise_button.text = "Back to work" if disguised else "Disguise as scarecrow"
 	disguise_button.disabled = not running

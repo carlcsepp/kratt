@@ -15,6 +15,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await test_cards_and_queue()
 	await test_drag_and_drop_hooks()
+	await test_hand()
 	await test_learning()
 	await test_fuse_and_rampages()
 	await test_visit_seen()
@@ -135,8 +136,89 @@ func test_drag_and_drop_hooks() -> void:
 	check(day.spots["well"]._can_drop_data(Vector2.ZERO, data), "the well accepts it")
 	day.spots["well"]._drop_data(Vector2.ZERO, data)
 	check(day.order_count() == 1 and day.orders[0]["job"] == "water", "dropping the card gives the order")
-	day.farm_tab._can_drop_data(Vector2.ZERO, data)
-	check(day.shown_map == "farm" and day.farm_map.visible, "hovering a tab while dragging switches the screen")
+	day.barn_door._can_drop_data(Vector2.ZERO, data)
+	check(day.shown_map == "farm" and day.farm_map.visible, "hovering the barn door while dragging goes out to the farmstead")
+	check(day.barn_tab.mouse_filter == Control.MOUSE_FILTER_IGNORE and day.farm_tab.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and day.farm_tab.button_pressed and not day.barn_tab.button_pressed,
+		"the Barn and Farmstead names can't be clicked, they only show the screen you are on")
+	await done(day)
+
+
+func test_hand() -> void:
+	print("the hand of cards")
+	var day := new_day(14)
+	var hand: Control = day.hand_box
+	hand.set_process(false)   # the test points at the cards itself
+	hand.layout(1.0)
+	var screen: Rect2 = day.get_node("Bottom").get_global_rect()   # the bottom of the screen, full width
+	var cards: Array = hand.cards()
+	var n := cards.size()
+	var fanned := n == Balance.HAND_SIZE
+	var readable := true
+	var picked := true
+	for i in n:
+		var card: Control = cards[i]
+		if i > 0:
+			fanned = fanned and card.rotation > cards[i - 1].rotation and card.position.x > cards[i - 1].position.x
+		var title: Control = card.get_node("Title")
+		readable = readable and (title.get_global_transform() * Rect2(Vector2.ZERO, title.size)).end.y < screen.end.y
+		# its upper left part is never under another card, right up to its left edge
+		for at in [Vector2(card.size.x * 0.3, 40.0), Vector2(10.0, 40.0)]:
+			picked = picked and hand.card_at(card.get_transform() * at) == card
+	check(fanned and cards[0].rotation < 0.0 and cards[n - 1].rotation > 0.0,
+		"the cards fan out from the middle, leaning outwards")
+	check(readable, "every card's name is on screen while they rest")
+	check(picked, "the mouse picks the card it is on, also near the edge of a leaning card")
+	var lifted := true
+	var aside := true
+	var inside := true
+	var covered := []
+	var between := Vector2(day.get_node("Bottom/KrattPanel").get_global_rect().end.x,
+		day.get_node("Bottom/DeckPanel").get_global_rect().position.x)
+	for map in ["barn", "farm"]:
+		day.show_map(map)
+		for i in n:
+			var card: Control = cards[i]
+			var rest_box: Rect2 = card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
+			var rest_x := []
+			for other in cards:
+				rest_x.append(other.position.x)
+			hand.hover(hand.card_under(card.get_transform() * Vector2(card.size.x * 0.3, 40.0)))
+			hand.layout(1.0)
+			var box: Rect2 = card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
+			lifted = lifted and hand.hovered == card and card.get_index() == hand.get_child_count() - 1 \
+				and card.scale.x > 1.3 and is_zero_approx(card.rotation) and box.position.y < rest_box.position.y - 20.0 \
+				and box.end.y <= screen.end.y + 0.5 and box.position.x >= screen.position.x and box.end.x <= screen.end.x
+			# (the cards at the two ends have no room to go further out)
+			if i - 1 > 0:
+				aside = aside and cards[i - 1].position.x < rest_x[i - 1] - 20.0
+			if i + 1 < n - 1:
+				aside = aside and cards[i + 1].position.x > rest_x[i + 1] + 20.0
+			for other in cards:
+				var other_box: Rect2 = other.get_global_transform() * Rect2(Vector2.ZERO, other.size)
+				inside = inside and other_box.position.x >= between.x and other_box.end.x <= between.y
+			for spot in day.spots.values():
+				if spot.is_visible_in_tree() and not spot.background \
+						and box.intersects(spot.get_global_transform() * spot.art_rect()):
+					covered.append("%s over %s" % [card.job, spot.spot_id])
+			hand.hover(null)
+			hand.layout(1.0)
+	check(lifted, "the card under the mouse comes up, straight and bigger, on top and all on screen")
+	check(aside, "its neighbours move aside")
+	check(inside, "no card goes over the kratt panel or the deck panel, at rest or moved aside")
+	check(covered.is_empty(), "a lifted card covers no work spot on either screen %s" % [covered])
+	hand.set_process(true)
+	# a card says only whether it is in the barn, the yard or far off (its picture shows where), the
+	# seconds it takes and what it pays: no kind of job, and nothing at all for busywork
+	var busy = card_for(day, "straws")
+	var faces := []
+	for job in ["straws", "water", "forest_wood"]:
+		var face = card_for(day, job)
+		faces.append(face.where_label.text)
+	check(faces == ["Barn", "Yard", "Far"] and not busy.has_node("Kind") and busy.reward_box.get_child_count() == 0
+		and busy.time_label.text == "%.1f" % Run.job_time("straws"),
+		"a card shows the barn, the yard or far off, the seconds without an s, and nothing for busywork")
+	check(day.timeline.sun_icon != null and day.timeline.moon_icon != null, "the day's timeline runs from a sun to a moon")
 	await done(day)
 
 
@@ -462,14 +544,49 @@ func test_ladder() -> void:
 		await get_tree().process_frame
 		night.stage.set_process(false)
 		night.set_process(false)
+		check(night.order_button.visible and not night.stage.playing and night.stage.camera() == 0.0,
+			"the last night opens on the farm and waits for the order (enough bread: %s)" % enough)
 		night.order_ladder()
-		for i in 200:
+		var highest := 0.0
+		var lit := 0.0
+		var dark := 0.0
+		for i in 600:
 			night.stage.step(0.05)
+			highest = minf(highest, night.stage.camera())
+			lit = maxf(lit, night.stage.flash())
+			dark = maxf(dark, night.stage.darkness())
 		night._process(0.0)
-		check(night.continue_button.visible, "the ladder night plays out (enough bread: %s)" % enough)
+		check(night.stage.finished and night.continue_button.visible, "the ladder night plays out (enough bread: %s)" % enough)
+		if enough:
+			check(night.stage.built() == Run.ladder_bread() and highest < -400.0 and lit > 0.8 and dark == 0.0
+				and not night.stage.kratt.visible and night.stage.camera() == 0.0,
+				"with enough bread every rung is there, the view climbs to the moon, the kratt goes up in flames, and the view comes back down")
+		else:
+			check(night.stage.built() == Run.bread and lit == 0.0 and dark > 0.95 and night.stage.kratt.visible
+				and night.stage.kratt.burning and night.stage.camera() == 0.0,
+				"with too little bread the ladder stops short, and the kratt comes back down with its eye glowing as the dark closes in")
 		night._on_continue()
 		check(Run.ended and Run.won == enough, "enough bread wins, too little loses (enough bread: %s)" % enough)
 		await done(night)
+	# once the order is given, a click skips to the end
+	Run.new_run(10)
+	Run.bread = Run.ladder_bread()
+	var skipped = load("res://scenes/ladder_night.tscn").instantiate()
+	add_child(skipped)
+	await get_tree().process_frame
+	skipped.stage.set_process(false)
+	skipped.set_process(false)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	skipped._input(click)
+	check(not skipped.stage.playing, "a click before the order doesn't start anything")
+	skipped.order_ladder()
+	skipped.stage.step(1.0)
+	skipped._input(click)
+	skipped._process(0.0)
+	check(skipped.stage.finished and skipped.continue_button.visible, "after the order, a click skips the rest of the last night")
+	await done(skipped)
 
 
 func test_other_scenes() -> void:
@@ -576,9 +693,16 @@ func test_tutorial() -> void:
 	check(not get_tree().paused, "the game isn't paused while the player plays that card")
 	check(not day.day_started and day.elapsed == 0.0, "the clock waited during the intro")
 	var card = tut.example_card()
+	var card_box: Rect2 = card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
+	var lit := false
+	for r in overlay.target_rects():
+		lit = lit or r.encloses(card_box)
+	check(lit and day.hand_box.featured == card and card.get_index() == day.hand_box.get_child_count() - 1,
+		"the card it asks for is lit up whole, though it leans in the fan, and lies on top of its neighbours")
 	day.play_card(card, day.spots[Balance.JOBS[card.job]["spot"]])
 	check(tut.stage == "tips" and Run.is_tutorial_seen("intro") and overlay.step_id == "clock" and overlay.blocking,
 		"the first card ends the intro, and a tip says the clock is running")
+	check(day.hand_box.featured == null, "after that no card is held on top of the others")
 	check(get_tree().paused, "tips pause the game")
 	# with the day running for real, nothing moves while the tip is up
 	day.set_process(true)
@@ -783,19 +907,44 @@ func test_dawn() -> void:
 	check(dawn.is_over() and not get_tree().paused, "a click skips it")
 	await done(day)
 
+	# day 1 opens with the kratt being made instead
 	day = new_day(35, 1)
-	dawn = day.play_dawn()
-	mat = dawn.picture.material
-	check(dawn.title.text == "Day 1" and mat.get_shader_parameter("pan") >= dawn.PAN_FROM,
-		"before day 1 the view starts out in the dark, above the farm")
-	dawn._tween.custom_step(dawn.PAN_TIME / 2.0)
-	var halfway: float = mat.get_shader_parameter("pan")
-	dawn._tween.custom_step(dawn.PAN_TIME / 2.0)
-	check(halfway > 0.0 and halfway < dawn.PAN_FROM and mat.get_shader_parameter("pan") == 0.0,
-		"and comes down onto it")
-	check(dawn.hand_over_at > dawn.HAND_OVER, "then the dawn plays as on other days")
+	var forge = day.play_dawn()
+	await get_tree().process_frame
+	forge.set_process(false)
+	var st = forge.stage
+	var k = st.kratt
+	check(forge.name == "Forging" and get_tree().paused and not day.can_process(),
+		"day 1 opens with the forging instead of the dawn, while the game waits")
+	check(not k.show_body and k.show_head and k.lifeless and k.head_shift != Vector2.ZERO,
+		"at first there are only farm things and a skull on the floor")
+	var forged := [false]
+	forge.finished.connect(func() -> void: forged[0] = true)
+	forge._process(6.0)
+	check(k.show_body and k.lifeless and k.head_shift != Vector2.ZERO and not forged[0],
+		"the farm things whirl together into a lifeless body, the skull still on the floor")
+	forge._process(1.8)
+	check(k.head_shift == Vector2.ZERO and k.head_turn == 0.0 and st.drops_landed() == 0,
+		"the skull flies up onto its pole")
+	forge._process(2.2)
+	check(st.drops_landed() == 2 and k.lifeless and st.red() > 0.0, "drops of blood fall on it, one at a time")
+	forge._process(1.4)
+	check(st.drops_landed() == 3 and not k.lifeless and k.burning and st.ember() > 0.3,
+		"with the third drop its eyes catch fire and it comes alive")
+	forge._process(3.0)
+	check(forged[0] and not get_tree().paused and not k.burning, "then it goes dark and day 1 takes over in the barn")
 	await done(day)
-	check(not get_tree().paused, "leaving the day during the dawn never leaves the game paused")
+
+	day = new_day(36, 1)
+	forge = day.play_dawn()
+	await get_tree().process_frame
+	forge._input(click)
+	check(forge.is_over() and not get_tree().paused, "a click skips the forging")
+	day = new_day(37, 1)
+	forge = day.play_dawn()
+	await get_tree().process_frame
+	await done(day)
+	check(not get_tree().paused, "leaving the day during a cutscene never leaves the game paused")
 
 
 func test_exit_hints() -> void:
@@ -808,33 +957,28 @@ func test_exit_hints() -> void:
 	check(not door.hint and not tag.visible, "the barn door doesn't glow on its own")
 	var water = card_for(day, "water")
 	water.force_drag({"type": "card", "card": water, "job": "water"}, null)
-	check(day.drag_job == "water" and door.hint and day.farm_tab.hint and not day.barn_tab.hint,
-		"picking up a card for the farmstead in the barn lights up the door and the Farmstead tab")
+	check(day.drag_job == "water" and door.hint, "picking up a card for the farmstead in the barn lights up the door")
 	check(tag.visible and tag.text.contains("farmstead") and tag.get_global_rect().intersects(day.barn_map.get_global_rect())
 		and day.barn_map.get_global_rect().encloses(tag.get_global_rect()), "with a tag on screen that says where it leads")
 	day.show_map("farm")
-	check(not door.hint and not barn.hint and not day.farm_tab.hint and day.spots["well"].hint,
-		"over on the farmstead the well glows instead")
+	check(not door.hint and not barn.hint and day.spots["well"].hint, "over on the farmstead the well glows instead")
 	day.show_map("barn")
 	check(door.hint, "and back in the barn the door again")
 	get_viewport().gui_cancel_drag()
-	check(day.drag_job == "" and not door.hint and not day.farm_tab.hint and not tag.visible,
-		"letting go of the card turns it off")
+	check(day.drag_job == "" and not door.hint and not tag.visible, "letting go of the card turns it off")
 	day.show_map("farm")
 	var bake = card_for(day, "bake")
 	bake.force_drag({"type": "card", "card": bake, "job": "bake"}, null)
-	check(barn.hint and day.barn_tab.hint and not door.hint and not day.farm_tab.hint,
-		"a barn card on the farmstead lights up the barn and the Barn tab")
+	check(barn.hint and not door.hint, "a barn card on the farmstead lights up the barn")
 	get_viewport().gui_cancel_drag()
 	var chop = card_for(day, "chop")
 	chop.force_drag({"type": "card", "card": chop, "job": "chop"}, null)
-	check(not barn.hint and not day.barn_tab.hint and not day.farm_tab.hint and day.spots["woodpile"].hint,
-		"a card for this screen only lights up its work spot")
+	check(not barn.hint and not door.hint and day.spots["woodpile"].hint, "a card for this screen only lights up its work spot")
 	get_viewport().gui_cancel_drag()
 	var wood = card_for(day, "forest_wood")
 	day.show_map("barn")
 	wood.force_drag({"type": "card", "card": wood, "job": "forest_wood"}, null)
-	check(door.hint and day.farm_tab.hint, "the forest is through the door too")
+	check(door.hint, "the forest is through the door too")
 	get_viewport().gui_cancel_drag()
 	await done(day)
 

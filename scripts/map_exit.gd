@@ -1,7 +1,7 @@
 extends TextureButton
 ## A picture on the map that leads to the other screen: the barn on the farmstead, the door in
-## the barn. Click it to go there, or hover it while dragging a card (like the tabs). Only the
-## drawn part of the picture counts, and it lights up under the mouse.
+## the barn. Click it to go there, or hover it while dragging a card. Only the drawn part of the
+## picture counts, and it lights up under the mouse.
 ## While the player drags a card whose work spot is on the other screen, it shows the way: it
 ## glows like a work spot that takes the card, and a tag under it says where it leads
 ## (the day turns this on and off with set_hint()).

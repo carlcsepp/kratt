@@ -1,8 +1,9 @@
 extends CanvasLayer
 ## The dawn that opens every day, played over the day screen: the moon sinks into the fog, the
 ## sun comes up and slowly lights up the farm, and "Day 2" shows in the middle. Then the day takes
-## over and the dawn fades away. Before the first day the view first comes down onto the farm out
-## of black space. The game is paused meanwhile (this layer keeps running: process mode Always,
+## over and the dawn fades away. With from_space, the view first comes down onto the farm
+## out of black space (day 1 used to open like that; now it opens with scenes/forging.tscn).
+## The game is paused meanwhile (this layer keeps running: process mode Always,
 ## set in its scene). A click, Space, Enter or Esc skips it.
 ## The picture is ui/dawn.gdshader over the night backdrop and its morning version.
 

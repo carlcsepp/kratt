@@ -163,7 +163,7 @@ func rect_of(target: Variant) -> Rect2:
 				all = r if not all.has_area() else all.merge(r)
 		return all
 	if target is Control and is_instance_valid(target) and target.is_visible_in_tree():
-		return target.get_global_rect()
+		return target.get_global_transform() * Rect2(Vector2.ZERO, target.size)   # also right for a turned card
 	return Rect2()
 
 

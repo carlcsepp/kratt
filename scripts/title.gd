@@ -1,8 +1,8 @@
 extends Control
 ## Title screen: the KRATT logo on black (art/title/kratt_logo.png), with Play and How to play.
 ## While the mouse is on Play, the skull's right eye in the logo starts to glow like the kratt's.
-## Play fades the menu out, and the first day opens with the view coming down onto the farm at
-## night out of the dark (scenes/dawn.tscn). The menu follows the mouse or the arrow keys.
+## Play fades the menu out, and the first day opens with the kratt being made in the barn at
+## night (scenes/forging.tscn). The menu follows the mouse or the arrow keys.
 ## F11 switches full screen, here and anywhere else.
 
 const FADE_IN := 0.9

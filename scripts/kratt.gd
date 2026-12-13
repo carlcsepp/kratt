@@ -38,6 +38,16 @@ var mode := "normal"      # "normal" or "scarecrow"
 var burning := false      # idle: its fuse burns, so it twitches, smokes and its eye glows
 var heat := 0.5           # 0..1: how far the fuse has burned down (more smoke, more twitching)
 var working := false
+var eye_point := Vector2.ZERO   # where its glowing eye is, in this node's space (set while drawing)
+var head_pivot := Vector2(24, 15)   # the middle of its skull, in this node's space (set while drawing)
+# Only the forging that opens the game (scripts/forging_stage.gd) uses these; the day never does.
+var show_body := true
+var show_head := true
+var head_shift := Vector2.ZERO  # the skull on its pole moved this far from its place, in this node's space
+var head_turn := 0.0            # and turned this much around its middle
+var lifeless := false           # slumped and still, before it has been brought to life
+var shudder := 0.0              # 0..1: the lifeless body jerking
+var _head_root := Transform2D.IDENTITY
 
 var _t := 0.0
 var _walk := 0.0          # 0..1 blend into the walk cycle
@@ -135,6 +145,14 @@ func _pose() -> Dictionary:
 		"claw": 0.0, "staff": 0.0, "sway": 0.0, "jitter": Vector2.ZERO,
 		"glow": 0.0, "smoke": 0.0}
 	var tp := floorf(_t * POSE_FPS) / POSE_FPS              # stepped time
+	if lifeless:
+		# slumped forward, head hanging, arms limp; it only jerks when something reaches it
+		p["lean"] = 0.2
+		p["head"] = 0.32 + shudder * 0.14 * sin(tp * 40.0)
+		p["claw"] = 0.35
+		p["staff"] = 0.12
+		p["jitter"] = Vector2(sin(tp * 61.0) * 2.0, cos(tp * 47.0) * 1.2) * shudder
+		return p
 	var stride := floorf(_stride / (TAU / 10.0)) * (TAU / 10.0)
 	var s := sin(stride)
 	if mode == "scarecrow":
@@ -186,8 +204,9 @@ func _draw() -> void:
 	var feet := Vector2(size.x * 0.5, size.y)
 	var p := _pose()
 	# ground shadow (doesn't bob or lean)
-	draw_set_transform(feet + Vector2(0.0, -1.0), 0.0, Vector2(1.0, 0.22))
-	draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0, 0.32), true, -1.0, true)
+	if show_body:
+		draw_set_transform(feet + Vector2(0.0, -1.0), 0.0, Vector2(1.0, 0.22))
+		draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0, 0.32), true, -1.0, true)
 	# The body leans with a shear, so anything standing on the ground stays on it.
 	# The scarecrow hops as a whole; otherwise only the body bobs over planted feet.
 	var hop: float = p["bob"] if mode == "scarecrow" else 0.0
@@ -195,28 +214,40 @@ func _draw() -> void:
 	_base = Transform2D(0.0, Vector2(-_facing * SCALE, SCALE), 0.0, feet + shift * SCALE)
 	_upper = Transform2D(Vector2(1, 0), Vector2(p["lean"], 1), Vector2(0.0, p["bob"] - hop))
 	_root = _base * _upper
+	_head_root = _root
 	var eye: Vector2
 	if mode == "scarecrow":
 		eye = _draw_scarecrow(p)
 	else:
 		eye = _draw_kratt(p)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	eye_point = _head_root * eye
 	if p["smoke"] > 0.0:
-		_draw_smoke(_root * eye, p["smoke"])
+		_draw_smoke(eye_point, p["smoke"])
 	if working and mode == "normal":
 		_draw_dust(_base * Vector2(12, -2))
 
 
 ## Returns the eye socket position in figure units (for the smoke).
 func _draw_kratt(p: Dictionary) -> Vector2:
-	_draw_leg(Vector2(13, -26), Vector2(15, -4), p["leg_b"], false)
-	_draw_cloak(_cloak, _cloak_shade, _cloak_folds, p["sway"])
-	_draw_leg(Vector2(-3, -38), Vector2(-9, -4), p["leg_f"], true)   # front leg over the cloak
-	_draw_claw(Vector2(17, -46), p["claw"])
-	_draw_shovel(Vector2(15, -100), Vector2(21, -70), Vector2(0.5, 0.87))
-	_draw_staff(Vector2(-30, -58), p["staff"])
-	_draw_scythe()
-	return _draw_head(Vector2(-15, -122), Vector2(-9, -110), Vector2(0.4, 1.0).normalized(), 0.12 + p["head"], false, p["glow"])
+	if show_body:
+		_draw_leg(Vector2(13, -26), Vector2(15, -4), p["leg_b"], false)
+		_draw_cloak(_cloak, _cloak_shade, _cloak_folds, p["sway"])
+		_draw_leg(Vector2(-3, -38), Vector2(-9, -4), p["leg_f"], true)   # front leg over the cloak
+		_draw_claw(Vector2(17, -46), p["claw"])
+		_draw_shovel(Vector2(15, -100), Vector2(21, -70), Vector2(0.5, 0.87))
+		_draw_staff(Vector2(-30, -58), p["staff"])
+		_draw_scythe()
+	var body_root := _root
+	head_pivot = _root * Vector2(-12.0, -116.0)
+	if not show_head:
+		return Vector2(-12.0, -108.0)
+	if head_shift != Vector2.ZERO or head_turn != 0.0:
+		_root = Transform2D(head_turn, head_pivot + head_shift) * Transform2D(0.0, -head_pivot) * _root
+	_head_root = _root
+	var eye := _draw_head(Vector2(-15, -122), Vector2(-9, -110), Vector2(0.4, 1.0).normalized(), 0.12 + p["head"], false, p["glow"])
+	_root = body_root
+	return eye
 
 
 func _draw_scarecrow(p: Dictionary) -> Vector2:

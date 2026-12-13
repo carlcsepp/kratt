@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://d1mpb1qv4w8vk" path="res://scripts/forging.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://deru460x1etka" path="res://scripts/forging_stage.gd" id="2_stage"]
+[ext_resource type="Shader" uid="uid://b280aj8dqw61" path="res://ui/forging.gdshader" id="3_shader"]
+[ext_resource type="Texture2D" uid="uid://b0ncug2jr0teq" path="res://art/assets/sack.png" id="4_sack"]
+[ext_resource type="Texture2D" uid="uid://cm2xnlopm4uxi" path="res://art/assets/shovel.png" id="5_shovel"]
+[ext_resource type="Texture2D" uid="uid://dqb24bijpu74x" path="res://art/assets/scythe.png" id="6_scythe"]
+[ext_resource type="Texture2D" uid="uid://cjk3yyhtpst8x" path="res://art/assets/pitchfork.png" id="7_pitchfork"]
+
+[sub_resource type="ShaderMaterial" id="forging_material"]
+shader = ExtResource("3_shader")
+
+[node name="Forging" type="CanvasLayer"]
+process_mode = 3
+layer = 30
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Picture" type="ColorRect" parent="Root"]
+material = SubResource("forging_material")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stage" type="Control" parent="Root"]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+script = ExtResource("2_stage")
+sack = ExtResource("4_sack")
+shovel = ExtResource("5_shovel")
+scythe = ExtResource("6_scythe")
+pitchfork = ExtResource("7_pitchfork")
+
+[node name="Black" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)

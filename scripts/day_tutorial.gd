@@ -62,9 +62,11 @@ func start(day_node: Node) -> void:
 
 
 ## The card the intro asks for: a barn job if there is one (the barn is on screen), never a theft.
+## It looks from left to right along the fan, which stays put when a card is drawn on top.
 func example_card() -> Node:
 	var fallback: Node = null
-	for card in day.hand_box.get_children():
+	var cards: Array = day.hand_box.cards()
+	for card in cards:
 		if card.is_queued_for_deletion() or card.job == "steal":
 			continue
 		var spot: String = Balance.JOBS[card.job]["spot"]
@@ -72,8 +74,8 @@ func example_card() -> Node:
 			return card
 		if fallback == null:
 			fallback = card
-	if fallback == null and day.hand_box.get_child_count() > 0:
-		fallback = day.hand_box.get_child(0)
+	if fallback == null and not cards.is_empty():
+		fallback = cards[0]
 	return fallback
 
 
@@ -84,6 +86,7 @@ func _on_intro_finished(skipped: bool) -> void:
 	var card := example_card()
 	var spot_id: String = Balance.JOBS[card.job]["spot"]
 	day.show_map(Balance.SPOTS[spot_id]["map"])
+	day.hand_box.feature(card)   # on top of its neighbours in the fan, so it is all lit up
 	overlay.show_step([card, day.spots[spot_id]],
 		"Task cards are jobs for the kratt. Drag %s onto the %s." % [
 			Balance.JOBS[card.job]["title"], Balance.SPOTS[spot_id]["name"].to_lower()],
@@ -94,6 +97,7 @@ func _on_skip() -> void:
 	Run.set_tutorials_on(false)
 	stage = "done"
 	queue.clear()
+	day.hand_box.feature(null)
 
 
 func _on_card_played(_job: String) -> void:
@@ -101,6 +105,7 @@ func _on_card_played(_job: String) -> void:
 		stage = "tips"
 		Run.mark_tutorial_seen("intro")
 		overlay.hide_step()
+		day.hand_box.feature(null)
 	if day.played.size() == 1:
 		tip("clock", [[day.day_label, day.clock_label], day.coins_label],
 			"The clock is running. By evening you need %d coins for the rent." % Run.rent_today())

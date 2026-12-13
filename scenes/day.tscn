@@ -20,7 +20,6 @@
 [ext_resource type="Texture2D" uid="uid://yiocja5dwsi5" path="res://art/assets/rye_half.png" id="29_rye_half"]
 [ext_resource type="Texture2D" uid="uid://cfaderw37xryu" path="res://art/assets/rye_cut.png" id="30_rye_cut"]
 [ext_resource type="Texture2D" uid="uid://cmaohba5qicg1" path="res://art/folk/barn_outside.png" id="31_barn_outside"]
-[ext_resource type="Texture2D" uid="uid://c1ymp27i64xfr" path="res://art/assets/lantern.png" id="32_lantern"]
 [ext_resource type="Texture2D" uid="uid://cjk3yyhtpst8x" path="res://art/assets/pitchfork.png" id="38_pitchfork"]
 [ext_resource type="Texture2D" uid="uid://227m05mkpasa" path="res://art/assets/barn_door_inside.png" id="40_door"]
 [ext_resource type="Script" uid="uid://c86s0t6eu4j33" path="res://scripts/map_exit.gd" id="41_map_exit"]
@@ -29,24 +28,39 @@
 [ext_resource type="Texture2D" uid="uid://bujfmlc6nooc4" path="res://art/icons/bread.svg" id="44_bread"]
 [ext_resource type="Texture2D" uid="uid://t48xkspb2v8d" path="res://art/icons/eye.svg" id="45_eye"]
 [ext_resource type="Texture2D" uid="uid://c107exx05jtvh" path="res://art/icons/burst.svg" id="46_burst"]
+[ext_resource type="Script" uid="uid://w7rx3wbwtd0a" path="res://scripts/hand.gd" id="47_hand"]
+[ext_resource type="Texture2D" uid="uid://b7q4ny04m4va7" path="res://art/folk/lantern.png" id="48_lantern"]
+[ext_resource type="Texture2D" uid="uid://dguyn4yuefn7x" path="res://art/icons/sun.svg" id="49_sun"]
+[ext_resource type="Texture2D" uid="uid://borv473grg2o3" path="res://art/icons/moon.svg" id="50_moon"]
+[ext_resource type="Script" uid="uid://q2t8ctihfj4t" path="res://scripts/board.gd" id="51_board"]
+[ext_resource type="Script" uid="uid://iukofipu10ta" path="res://scripts/ribbon.gd" id="52_ribbon"]
+[ext_resource type="Texture2D" uid="uid://bfe817nvtraqc" path="res://art/folk/parchment_small.png" id="53_paper"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_kci23"]
+[sub_resource type="AtlasTexture" id="barn_below"]
+atlas = ExtResource("20_barn_bg")
+region = Rect2(0, 164, 1280, 250)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_o47kb"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_olivs"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_g4q7k"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wdnk6"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_oivs0"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fpowy"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_27dsc"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5i6v8"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jmay4"]
+[sub_resource type="AtlasTexture" id="farm_below"]
+atlas = ExtResource("9_farmstead")
+region = Rect2(0, 164, 1280, 250)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2ks6k"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_3no8b"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jmd6i"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_l52d8"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xigqx"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pgbyd"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_8uauu"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_m27xu"]
 
 [sub_resource type="StyleBoxTexture" id="top_bar"]
 texture = ExtResource("10_top_bar")
@@ -75,23 +89,54 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.93, 0.83, 0.62, 1)
 
-[sub_resource type="StyleBoxFlat" id="tab_hover"]
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
-bg_color = Color(0.3, 0.2, 0.12, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.85, 0.6, 0.32, 1)
-
-[sub_resource type="StyleBoxFlat" id="fuse_fill"]
-bg_color = Color(0.08, 0.07, 0.06, 1)
-
 [sub_resource type="StyleBoxEmpty" id="icon_pad"]
 content_margin_left = 30.0
+
+[sub_resource type="Gradient" id="shade_gradient"]
+offsets = PackedFloat32Array(0, 0.17, 0.45, 1)
+colors = PackedColorArray(0.03, 0.024, 0.018, 0, 0.03, 0.024, 0.018, 0.5, 0.025, 0.02, 0.015, 0.82, 0.02, 0.016, 0.012, 0.95)
+
+[sub_resource type="GradientTexture2D" id="shade_texture"]
+gradient = SubResource("shade_gradient")
+width = 8
+height = 256
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="slot_box"]
+bg_color = Color(0.13, 0.1, 0.075, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.07, 0.05, 0.035, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="fuse_track"]
+bg_color = Color(0.84, 0.76, 0.6, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.07, 0.05, 0.035, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="fuse_fill"]
+bg_color = Color(0.2, 0.13, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.07, 0.05, 0.035, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [node name="Day" type="Control" unique_id=1318534228]
 layout_mode = 3
@@ -132,6 +177,16 @@ offset_bottom = 414.0
 mouse_filter = 2
 texture = ExtResource("20_barn_bg")
 
+[node name="Below" type="TextureRect" parent="Maps/BarnMap" unique_id=648949393]
+layout_mode = 0
+offset_top = 414.0
+offset_right = 1280.0
+offset_bottom = 664.0
+mouse_filter = 2
+texture = SubResource("barn_below")
+expand_mode = 1
+flip_v = true
+
 [node name="WallLabel" type="Label" parent="Maps/BarnMap" unique_id=234288936]
 layout_mode = 0
 offset_left = 24.0
@@ -144,6 +199,7 @@ theme_override_font_sizes/font_size = 18
 text = "THE BARN   the kratt lives and works here"
 
 [node name="Lantern" type="Control" parent="Maps/BarnMap" unique_id=1446403406]
+texture_filter = 4
 anchors_preset = 0
 offset_left = 757.0
 offset_top = 28.0
@@ -151,7 +207,7 @@ offset_right = 831.0
 offset_bottom = 159.0
 mouse_filter = 2
 script = ExtResource("42_prop")
-texture = ExtResource("32_lantern")
+texture = ExtResource("48_lantern")
 shadow = 0.0
 
 [node name="Oven" parent="Maps/BarnMap" unique_id=1255714000 instance=ExtResource("2_work_spot")]
@@ -160,7 +216,7 @@ offset_left = 20.0
 offset_top = -39.0
 offset_right = 287.0
 offset_bottom = 303.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_kci23")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_olivs")
 spot_id = "oven"
 art = ExtResource("21_oven")
 
@@ -170,7 +226,7 @@ offset_left = 387.0
 offset_top = 177.0
 offset_right = 680.0
 offset_bottom = 295.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_o47kb")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_wdnk6")
 spot_id = "threshing_floor"
 art = ExtResource("22_threshing")
 shadow = 0.35
@@ -181,7 +237,7 @@ offset_left = 907.0
 offset_top = 92.0
 offset_right = 1107.0
 offset_bottom = 246.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_g4q7k")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_fpowy")
 spot_id = "hay_pile"
 art = ExtResource("23_hay")
 
@@ -191,7 +247,7 @@ offset_left = 1083.0
 offset_top = 270.0
 offset_right = 1263.0
 offset_bottom = 408.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_oivs0")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_5i6v8")
 spot_id = "workbench"
 art = ExtResource("24_workbench")
 
@@ -234,6 +290,16 @@ offset_right = 1280.0
 offset_bottom = 414.0
 mouse_filter = 2
 texture = ExtResource("9_farmstead")
+
+[node name="Below" type="TextureRect" parent="Maps/FarmMap" unique_id=2125361866]
+layout_mode = 0
+offset_top = 414.0
+offset_right = 1280.0
+offset_bottom = 664.0
+mouse_filter = 2
+texture = SubResource("farm_below")
+expand_mode = 1
+flip_v = true
 
 [node name="ForestLabel" type="Label" parent="Maps/FarmMap" unique_id=155583465]
 layout_mode = 0
@@ -282,7 +348,7 @@ texture = ExtResource("38_pitchfork")
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 74.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_27dsc")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_3no8b")
 spot_id = "forest"
 background = true
 stand_at = Vector2(670, 76)
@@ -297,11 +363,11 @@ mouse_filter = 2
 
 [node name="Well" parent="Maps/FarmMap" unique_id=1973237283 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 407.0
-offset_top = 136.0
-offset_right = 558.0
-offset_bottom = 240.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_jmay4")
+offset_left = 408.0
+offset_top = 98.0
+offset_right = 593.0
+offset_bottom = 244.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_l52d8")
 spot_id = "well"
 art = ExtResource("26_well")
 
@@ -311,7 +377,7 @@ offset_left = 790.0
 offset_top = 195.0
 offset_right = 917.0
 offset_bottom = 288.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_2ks6k")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_pgbyd")
 spot_id = "woodpile"
 art = ExtResource("25_woodpile")
 
@@ -321,7 +387,7 @@ offset_left = 1020.0
 offset_top = 26.0
 offset_right = 1287.0
 offset_bottom = 208.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_jmd6i")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_8uauu")
 spot_id = "field"
 art = ExtResource("28_rye_full")
 art_states = {
@@ -336,7 +402,7 @@ offset_left = 1016.0
 offset_top = 139.0
 offset_right = 1283.0
 offset_bottom = 321.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_xigqx")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_m27xu")
 spot_id = "field"
 art = ExtResource("28_rye_full")
 art_states = {
@@ -376,7 +442,7 @@ offset_right = 180.0
 offset_bottom = 30.0
 theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_font_sizes/font_size = 22
-text = "Day 1 of 4"
+text = "Day 1 of 5"
 
 [node name="ClockLabel" type="Label" parent="TopBar" unique_id=602049090]
 layout_mode = 0
@@ -394,16 +460,14 @@ offset_left = 186.0
 offset_top = 8.0
 offset_right = 296.0
 offset_bottom = 48.0
+focus_mode = 0
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_colors/font_focus_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_colors/font_pressed_color = Color(0.2, 0.13, 0.08, 1)
-theme_override_colors/font_hover_color = Color(1, 0.93, 0.78, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.2, 0.13, 0.08, 1)
 theme_override_font_sizes/font_size = 19
 theme_override_styles/normal = SubResource("tab_normal")
 theme_override_styles/pressed = SubResource("tab_pressed")
-theme_override_styles/hover = SubResource("tab_hover")
-theme_override_styles/hover_pressed = SubResource("tab_pressed")
 toggle_mode = true
 text = "Barn"
 script = ExtResource("5_tab_button")
@@ -414,22 +478,21 @@ offset_left = 304.0
 offset_top = 8.0
 offset_right = 454.0
 offset_bottom = 48.0
+focus_mode = 0
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_colors/font_focus_color = Color(0.88, 0.8, 0.66, 1)
 theme_override_colors/font_pressed_color = Color(0.2, 0.13, 0.08, 1)
-theme_override_colors/font_hover_color = Color(1, 0.93, 0.78, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.2, 0.13, 0.08, 1)
 theme_override_font_sizes/font_size = 19
 theme_override_styles/normal = SubResource("tab_normal")
 theme_override_styles/pressed = SubResource("tab_pressed")
-theme_override_styles/hover = SubResource("tab_hover")
-theme_override_styles/hover_pressed = SubResource("tab_pressed")
 toggle_mode = true
 text = "Farmstead"
 script = ExtResource("5_tab_button")
 map_id = "farm"
 
 [node name="Timeline" type="Control" parent="TopBar" unique_id=327699542]
+texture_filter = 4
 anchors_preset = 0
 offset_left = 480.0
 offset_top = 8.0
@@ -437,6 +500,8 @@ offset_right = 890.0
 offset_bottom = 52.0
 mouse_filter = 2
 script = ExtResource("6_timeline")
+sun_icon = ExtResource("49_sun")
+moon_icon = ExtResource("50_moon")
 
 [node name="Coins" type="Label" parent="TopBar" unique_id=881042591]
 layout_mode = 0
@@ -452,7 +517,7 @@ theme_override_styles/normal = SubResource("icon_pad")
 text = "0/15"
 vertical_alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/Coins"]
+[node name="Icon" type="TextureRect" parent="TopBar/Coins" unique_id=1428365440]
 self_modulate = Color(0.88, 0.8, 0.66, 1)
 texture_filter = 4
 layout_mode = 0
@@ -479,11 +544,10 @@ theme_override_styles/normal = SubResource("icon_pad")
 text = "2"
 vertical_alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/Bread"]
+[node name="Icon" type="TextureRect" parent="TopBar/Bread" unique_id=174499410]
 self_modulate = Color(0.88, 0.8, 0.66, 1)
 texture_filter = 4
 layout_mode = 0
-offset_left = 0.0
 offset_top = 13.0
 offset_right = 24.0
 offset_bottom = 37.0
@@ -508,7 +572,7 @@ theme_override_styles/normal = SubResource("icon_pad")
 text = "0/5"
 vertical_alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/Suspicion"]
+[node name="Icon" type="TextureRect" parent="TopBar/Suspicion" unique_id=150062165]
 self_modulate = Color(0.88, 0.8, 0.66, 1)
 texture_filter = 4
 layout_mode = 0
@@ -535,7 +599,7 @@ theme_override_styles/normal = SubResource("icon_pad")
 text = "0/3"
 vertical_alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/Rampages"]
+[node name="Icon" type="TextureRect" parent="TopBar/Rampages" unique_id=1308890074]
 self_modulate = Color(0.88, 0.8, 0.66, 1)
 texture_filter = 4
 layout_mode = 0
@@ -555,19 +619,14 @@ offset_right = 1280.0
 offset_bottom = 720.0
 mouse_filter = 2
 
-[node name="BottomBg" type="ColorRect" parent="Bottom" unique_id=1031631393]
+[node name="Shade" type="TextureRect" parent="Bottom" unique_id=48229870]
 layout_mode = 0
+offset_top = -50.0
 offset_right = 1280.0
 offset_bottom = 250.0
 mouse_filter = 2
-color = Color(0.87, 0.84, 0.77, 1)
-
-[node name="TopLine" type="ColorRect" parent="Bottom" unique_id=1096627848]
-layout_mode = 0
-offset_right = 1280.0
-offset_bottom = 3.0
-mouse_filter = 2
-color = Color(0.08, 0.07, 0.06, 1)
+texture = SubResource("shade_texture")
+expand_mode = 1
 
 [node name="KrattPanel" type="Panel" parent="Bottom" unique_id=205475062]
 layout_mode = 0
@@ -575,50 +634,77 @@ offset_left = 8.0
 offset_top = 10.0
 offset_right = 382.0
 offset_bottom = 244.0
+theme = ExtResource("7_folk")
+script = ExtResource("51_board")
+
+[node name="Face" type="NinePatchRect" parent="Bottom/KrattPanel" unique_id=1567796260]
+layout_mode = 0
+offset_left = 11.0
+offset_top = 11.0
+offset_right = 363.0
+offset_bottom = 223.0
+texture = ExtResource("53_paper")
+patch_margin_left = 26
+patch_margin_top = 22
+patch_margin_right = 26
+patch_margin_bottom = 22
+
+[node name="Ribbon" type="Control" parent="Bottom/KrattPanel" unique_id=1697218252]
+anchors_preset = 0
+offset_left = 6.0
+offset_top = 13.0
+offset_right = 368.0
+offset_bottom = 41.0
+mouse_filter = 2
+script = ExtResource("52_ribbon")
 
 [node name="Title" type="Label" parent="Bottom/KrattPanel" unique_id=2087494765]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 6.0
-offset_right = 200.0
-offset_bottom = 30.0
-theme_override_font_sizes/font_size = 18
-text = "THE KRATT"
+offset_left = 6.0
+offset_top = 13.0
+offset_right = 368.0
+offset_bottom = 41.0
+theme_override_colors/font_color = Color(0.2, 0.13, 0.07, 1)
+theme_override_font_sizes/font_size = 19
+text = "The Kratt"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Status" type="Label" parent="Bottom/KrattPanel" unique_id=1364688079]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 30.0
-offset_right = 364.0
-offset_bottom = 54.0
-theme_override_font_sizes/font_size = 14
+offset_left = 20.0
+offset_top = 45.0
+offset_right = 354.0
+offset_bottom = 66.0
+theme_override_font_sizes/font_size = 15
 text = "Idle! Give it an order."
 text_overrun_behavior = 3
 
 [node name="OrdersLabel" type="Label" parent="Bottom/KrattPanel" unique_id=726640019]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 56.0
-offset_right = 300.0
-offset_bottom = 76.0
-theme_override_colors/font_color = Color(0.55, 0.53, 0.5, 1)
+offset_left = 20.0
+offset_top = 66.0
+offset_right = 354.0
+offset_bottom = 84.0
+theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
 theme_override_font_sizes/font_size = 13
 text = "Orders (it holds 3 at most)"
 
 [node name="Slots" type="HBoxContainer" parent="Bottom/KrattPanel" unique_id=1264010838]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 78.0
-offset_right = 362.0
-offset_bottom = 140.0
+offset_left = 20.0
+offset_top = 86.0
+offset_right = 354.0
+offset_bottom = 142.0
 mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="Slot1" type="Panel" parent="Bottom/KrattPanel/Slots" unique_id=331252079]
-custom_minimum_size = Vector2(110, 60)
+custom_minimum_size = Vector2(100, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_styles/panel = SubResource("slot_box")
 
 [node name="Text" type="Label" parent="Bottom/KrattPanel/Slots/Slot1" unique_id=251992687]
 layout_mode = 1
@@ -631,6 +717,7 @@ offset_right = -4.0
 offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_colors/font_color = Color(0.97, 0.91, 0.79, 1)
 theme_override_font_sizes/font_size = 13
 text = "1. empty"
 horizontal_alignment = 1
@@ -638,10 +725,11 @@ vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="Slot2" type="Panel" parent="Bottom/KrattPanel/Slots" unique_id=759713059]
-custom_minimum_size = Vector2(110, 60)
+custom_minimum_size = Vector2(100, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_styles/panel = SubResource("slot_box")
 
 [node name="Text" type="Label" parent="Bottom/KrattPanel/Slots/Slot2" unique_id=793206083]
 layout_mode = 1
@@ -654,6 +742,7 @@ offset_right = -4.0
 offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_colors/font_color = Color(0.97, 0.91, 0.79, 1)
 theme_override_font_sizes/font_size = 13
 text = "2. empty"
 horizontal_alignment = 1
@@ -661,10 +750,11 @@ vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="Slot3" type="Panel" parent="Bottom/KrattPanel/Slots" unique_id=922385419]
-custom_minimum_size = Vector2(110, 60)
+custom_minimum_size = Vector2(100, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_styles/panel = SubResource("slot_box")
 
 [node name="Text" type="Label" parent="Bottom/KrattPanel/Slots/Slot3" unique_id=1141475076]
 layout_mode = 1
@@ -677,6 +767,7 @@ offset_right = -4.0
 offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_colors/font_color = Color(0.97, 0.91, 0.79, 1)
 theme_override_font_sizes/font_size = 13
 text = "3. empty"
 horizontal_alignment = 1
@@ -685,19 +776,21 @@ autowrap_mode = 3
 
 [node name="FuseTitle" type="Label" parent="Bottom/KrattPanel" unique_id=233877529]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 146.0
-offset_right = 96.0
-offset_bottom = 170.0
-theme_override_font_sizes/font_size = 13
+offset_left = 20.0
+offset_top = 147.0
+offset_right = 98.0
+offset_bottom = 169.0
+theme_override_font_sizes/font_size = 15
 text = "Idle fuse"
+vertical_alignment = 1
 
 [node name="FuseBar" type="ProgressBar" parent="Bottom/KrattPanel" unique_id=1708513183]
 layout_mode = 0
-offset_left = 96.0
-offset_top = 150.0
-offset_right = 300.0
-offset_bottom = 168.0
+offset_left = 98.0
+offset_top = 151.0
+offset_right = 298.0
+offset_bottom = 165.0
+theme_override_styles/background = SubResource("fuse_track")
 theme_override_styles/fill = SubResource("fuse_fill")
 max_value = 15.0
 value = 15.0
@@ -705,30 +798,32 @@ show_percentage = false
 
 [node name="FuseLabel" type="Label" parent="Bottom/KrattPanel" unique_id=386671208]
 layout_mode = 0
-offset_left = 306.0
-offset_top = 146.0
-offset_right = 366.0
-offset_bottom = 170.0
-theme_override_font_sizes/font_size = 13
+offset_left = 304.0
+offset_top = 147.0
+offset_right = 354.0
+offset_bottom = 169.0
+theme_override_font_sizes/font_size = 15
 text = "15 s"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="DisguiseButton" type="Button" parent="Bottom/KrattPanel" unique_id=440687946]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 180.0
-offset_right = 362.0
-offset_bottom = 224.0
+offset_left = 20.0
+offset_top = 175.0
+offset_right = 354.0
+offset_bottom = 215.0
+theme_type_variation = &"WoodButton"
+theme_override_font_sizes/font_size = 17
 text = "Disguise as scarecrow"
 
-[node name="Hand" type="HBoxContainer" parent="Bottom" unique_id=990653594]
-layout_mode = 0
+[node name="Hand" type="Control" parent="Bottom" unique_id=990653594]
+anchors_preset = 0
 offset_left = 392.0
-offset_top = 14.0
 offset_right = 1060.0
-offset_bottom = 246.0
+offset_bottom = 250.0
 mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
+script = ExtResource("47_hand")
 
 [node name="DeckPanel" type="Panel" parent="Bottom" unique_id=1365620677]
 layout_mode = 0
@@ -736,25 +831,60 @@ offset_left = 1068.0
 offset_top = 10.0
 offset_right = 1272.0
 offset_bottom = 244.0
+theme = ExtResource("7_folk")
+script = ExtResource("51_board")
+
+[node name="Face" type="NinePatchRect" parent="Bottom/DeckPanel" unique_id=491348065]
+layout_mode = 0
+offset_left = 11.0
+offset_top = 11.0
+offset_right = 193.0
+offset_bottom = 223.0
+texture = ExtResource("53_paper")
+patch_margin_left = 26
+patch_margin_top = 22
+patch_margin_right = 26
+patch_margin_bottom = 22
+
+[node name="Ribbon" type="Control" parent="Bottom/DeckPanel" unique_id=910783191]
+anchors_preset = 0
+offset_left = 6.0
+offset_top = 13.0
+offset_right = 198.0
+offset_bottom = 41.0
+mouse_filter = 2
+script = ExtResource("52_ribbon")
+
+[node name="Title" type="Label" parent="Bottom/DeckPanel" unique_id=1428245398]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 13.0
+offset_right = 198.0
+offset_bottom = 41.0
+theme_override_colors/font_color = Color(0.2, 0.13, 0.07, 1)
+theme_override_font_sizes/font_size = 19
+text = "The Deck"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="DeckLabel" type="Label" parent="Bottom/DeckPanel" unique_id=1021982127]
 layout_mode = 0
-offset_left = 10.0
-offset_top = 8.0
-offset_right = 196.0
-offset_bottom = 102.0
-theme_override_font_sizes/font_size = 14
+offset_left = 20.0
+offset_top = 46.0
+offset_right = 186.0
+offset_bottom = 130.0
+theme_override_font_sizes/font_size = 15
 text = "Draw pile: 10"
 
 [node name="HintLabel" type="Label" parent="Bottom/DeckPanel" unique_id=43215236]
 layout_mode = 0
-offset_left = 10.0
-offset_top = 112.0
-offset_right = 196.0
-offset_bottom = 230.0
-theme_override_colors/font_color = Color(0.55, 0.53, 0.5, 1)
-theme_override_font_sizes/font_size = 12
-text = "Drag a card onto the place it names. Hold Shift to speed up."
+offset_left = 20.0
+offset_top = 134.0
+offset_right = 186.0
+offset_bottom = 218.0
+theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
+theme_override_font_sizes/font_size = 14
+text = "Drag a card onto the place in its picture. Hold Shift to speed up."
 autowrap_mode = 3
 
 [node name="Dialogue" type="Panel" parent="." unique_id=1023550533]
