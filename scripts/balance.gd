@@ -50,13 +50,12 @@ const FIELD_REGROW := 15.0         # seconds the mown rye field stays cut, and a
 const FAST_FORWARD := 3            # holding Shift runs the day this many times faster
 
 # --- Night market ---
-const MARKET_OFFERS := 3           # task cards for sale each night
-const CHARM_OFFERS := 2            # charms for sale each night
+const CHARM_OFFERS := 2            # lasting charms for sale each night (the Testimony is always there too)
 const CHARM_PRICE := 6
-const FORGET_LEVEL_PRICE := 1      # coins to make the kratt forget one level of a job (it gets slower again)
-const FORGET_ALL_PRICE := 3        # coins to make it forget a job completely (back to the base time)
+const COW_PRICE := 20              # the cows, for sale every night until you have them
+const FORGET_PRICE := 3            # coins to make the kratt forget a job completely (back to the base time)
 const ROWAN_BURN := 0.7            # fuse burn speed with the Rowan Twig charm
-const TEMPORARY_SUSPICION := 2     # suspicion the Temporary charm takes away (used up when bought)
+const TESTIMONY_SUSPICION := 1     # suspicion a Testimony takes away (on sale every night, used up when bought)
 
 # --- Work spots ("map" is the screen the spot is on) ---
 const SPOTS := {
@@ -68,46 +67,47 @@ const SPOTS := {
 	"well": {"name": "Well", "map": "farm", "far": false},
 	"field": {"name": "Rye field", "map": "farm", "far": false},
 	"forest": {"name": "Forest (far)", "map": "farm", "far": true},
+	"cow_pen": {"name": "Cow pen", "map": "farm", "far": false},   # only once you have the cows
 }
 
 # --- Task cards. "time" is seconds of work before the kratt learns the job.
 # Far jobs include the trip, and the kratt can't be seen while it is away.
 const JOBS := {
-	"thresh": {"title": "Thresh Rye", "spot": "threshing_floor", "kind": "Chore", "time": 8.0, "coins": 4, "bread": 0, "suspicion": 0, "price": 5},
-	"bake": {"title": "Bake Bread", "spot": "oven", "kind": "Bake", "time": 10.0, "coins": 0, "bread": 2, "suspicion": 0, "price": 5},
-	"mend": {"title": "Mend Tools", "spot": "workbench", "kind": "Chore", "time": 6.0, "coins": 3, "bread": 0, "suspicion": 0, "price": 4},
-	"straws": {"title": "Count the Straws", "spot": "hay_pile", "kind": "Busywork", "time": 5.0, "coins": 0, "bread": 0, "suspicion": 0, "price": 1},
-	"chop": {"title": "Chop Firewood", "spot": "woodpile", "kind": "Chore", "time": 7.0, "coins": 3, "bread": 0, "suspicion": 0, "price": 4},
-	"water": {"title": "Fetch Water", "spot": "well", "kind": "Chore", "time": 5.0, "coins": 2, "bread": 0, "suspicion": 0, "price": 3},
-	"mow": {"title": "Mow Rye", "spot": "field", "kind": "Chore", "time": 9.0, "coins": 4, "bread": 0, "suspicion": 0, "price": 5},
-	"forest_wood": {"title": "Haul Forest Wood", "spot": "forest", "kind": "Far chore", "time": 16.0, "coins": 5, "bread": 0, "suspicion": 0, "price": 5},
-	"steal": {"title": "Steal Butter", "spot": "forest", "kind": "Theft", "time": 18.0, "coins": 8, "bread": 0, "suspicion": 1, "price": 3, "rumor": "The neighbours are missing their butter."},
+	"thresh": {"title": "Thresh Rye", "spot": "threshing_floor", "kind": "Chore", "time": 8.0, "coins": 4, "bread": 0, "suspicion": 0},
+	"bake": {"title": "Bake Bread", "spot": "oven", "kind": "Bake", "time": 10.0, "coins": 0, "bread": 2, "suspicion": 0},
+	"mend": {"title": "Mend Tools", "spot": "workbench", "kind": "Chore", "time": 6.0, "coins": 3, "bread": 0, "suspicion": 0},
+	"straws": {"title": "Count the Straws", "spot": "hay_pile", "kind": "Busywork", "time": 5.0, "coins": 0, "bread": 0, "suspicion": 0},
+	"chop": {"title": "Chop Firewood", "spot": "woodpile", "kind": "Chore", "time": 7.0, "coins": 3, "bread": 0, "suspicion": 0},
+	"water": {"title": "Fetch Water", "spot": "well", "kind": "Chore", "time": 5.0, "coins": 2, "bread": 0, "suspicion": 0},
+	"mow": {"title": "Mow Rye", "spot": "field", "kind": "Chore", "time": 9.0, "coins": 4, "bread": 0, "suspicion": 0},
+	"forest_wood": {"title": "Haul Forest Wood", "spot": "forest", "kind": "Far chore", "time": 16.0, "coins": 5, "bread": 0, "suspicion": 0},
+	"steal": {"title": "Steal Butter", "spot": "forest", "kind": "Theft", "time": 18.0, "coins": 8, "bread": 0, "suspicion": 1, "rumor": "The neighbours are missing their butter."},
+	"feed": {"title": "Feed the Cows", "spot": "cow_pen", "kind": "Chore", "time": 6.0, "coins": 0, "bread": 0, "suspicion": 0},
+	"milk": {"title": "Milk the Cows", "spot": "cow_pen", "kind": "Chore", "time": 30.0, "coins": 24, "bread": 0, "suspicion": 0},
 }
 
-const START_DECK := ["thresh", "thresh", "thresh", "chop", "chop", "water", "water", "mend", "mend", "bake", "bake", "straws", "mow", "forest_wood", "steal"]
+## The deck you start with and keep: there are no cards to buy. Bake Bread isn't in it: you get one
+## each time the kratt mows the rye (NEXT_CARD). With the cows come a Feed the Cows card every
+## morning and, the day after they were fed, one Milk the Cows card (scripts/day.gd).
+const START_DECK := ["thresh", "thresh", "thresh", "thresh", "chop", "chop", "chop", "water", "water", "mend", "mend", "mow", "mow", "mow", "straws", "forest_wood", "steal"]
 
-# --- Folk charms (bought at the night market, kept for the rest of the run,
-# except "one_use" charms, which work once when bought and can turn up again) ---
+## Jobs that bring another card: once the kratt has finished the first one, the second is the
+## next card you draw. Mown rye can be baked into bread.
+const NEXT_CARD := {"mow": "bake"}
+
+# --- Folk charms (bought at the night market, kept for the rest of the run, except "one_use"
+# ones: the Testimony is on sale every night and works once when bought) ---
 const CHARMS := {
 	"rowan": {"name": "Rowan Twig", "text": "The idle fuse burns 30% slower."},
 	"salt": {"name": "Salt Line", "text": "Once a day, a visitor doesn't notice the kratt."},
-	"nail": {"name": "Iron Nail", "text": "Rampages don't burn your cards."},
+	"nail": {"name": "Iron Nail", "text": "Rampages don't smash anything."},
 	"horseshoe": {"name": "Horseshoe", "text": "+1 coin for every finished job."},
 	"crust": {"name": "Blessed Crust", "text": "The bread ladder needs 2 fewer loaves."},
-	"temporary": {"name": "Temporary", "text": "Lowers suspicion by 2 right away. Used up when bought.", "one_use": true},
+	"testimony": {"name": "Testimony", "text": "Lowers suspicion by 1. One use.", "one_use": true},
 }
 
 
-## "BARN · Oven", "YARD · Well" or "FAR · Forest (far)"
-static func place_text(spot_id: String) -> String:
-	var spot: Dictionary = SPOTS[spot_id]
-	var where := "FAR"
-	if not spot["far"]:
-		where = "BARN" if spot["map"] == "barn" else "YARD"
-	return "%s · %s" % [where, spot["name"]]
-
-
-## "+3 coins", "+2 bread", "+6 coins, +1 suspicion" or "No reward, keeps it busy"
+## "+3 coins", "+2 bread", "+6 coins, +1 suspicion", or "" for busywork
 static func reward_text(job: String) -> String:
 	var data: Dictionary = JOBS[job]
 	var parts := PackedStringArray()
@@ -117,6 +117,4 @@ static func reward_text(job: String) -> String:
 		parts.append("+%d bread" % data["bread"])
 	if data["suspicion"] > 0:
 		parts.append("+%d suspicion" % data["suspicion"])
-	if parts.is_empty():
-		return "No reward, keeps it busy"
 	return ", ".join(parts)

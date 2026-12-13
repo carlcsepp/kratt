@@ -4,7 +4,7 @@ extends Node
 ##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20 sloppy=0.3
 ## With sloppy=X the bot forgets to hide the kratt from the pastor on that share of his visits.
 ## The bot keeps the queue full, disguises the kratt before the pastor comes,
-## bribes, talks or makes an excuse, and buys cards and charms at the market.
+## bribes, talks or makes an excuse, and buys charms (and the cows, early on) at the market.
 ## A real player can do better (or worse).
 
 const Balance = preload("res://scripts/balance.gd")
@@ -69,7 +69,7 @@ func play_run(seed_value: int) -> Array:
 		add_child(market)
 		await get_tree().process_frame
 		bot_market(market)
-		lines.append("  market: deck %d, coins %d, charms %s" % [Run.deck.size(), Run.coins, ", ".join(PackedStringArray(Run.charms))])
+		lines.append("  market: coins %d, charms %s%s" % [Run.coins, ", ".join(PackedStringArray(Run.charms)), ", cows" if Run.cows else ""])
 		market.queue_free()
 		await get_tree().process_frame
 		Run.day += 1
@@ -78,7 +78,13 @@ func play_run(seed_value: int) -> Array:
 
 func score(day: Node, job: String) -> float:
 	var data: Dictionary = Balance.JOBS[job]
-	var value: float = data["coins"] + data["bread"] * 1.5
+	# once tonight's rent is safe, bread for the ladder counts for more than coins
+	var loaf := 4.0 if Run.coins >= Run.rent_today() else 1.5
+	var value: float = data["coins"] + data["bread"] * loaf
+	if Balance.NEXT_CARD.has(job):
+		value += 2.0 * loaf    # mown rye brings a Bake Bread card
+	if job == "feed" and Run.day < Balance.DAYS:
+		value += 12.0          # milk tomorrow
 	if data["suspicion"] > 0 and Run.suspicion >= 2:
 		value -= 20.0
 	if not forgot and Balance.SPOTS[data["spot"]]["far"] and day.visit_state == "none" and day.visit_time - day.elapsed < 25.0:
@@ -133,20 +139,12 @@ func bot_turn(day: Node) -> void:
 
 
 func bot_market(market: Node) -> void:
-	for round_index in 2:
-		for i in market.offers.size():
-			var offer: Dictionary = market.offers[i]
-			if offer["sold"]:
-				continue
-			var job: String = offer["job"]
-			if job == "steal" and Run.suspicion >= 2:
-				continue
-			var wanted: bool = job == "bake" or Balance.JOBS[job]["coins"] >= 2 or round_index == 1
-			if wanted and Run.coins >= Balance.JOBS[job]["price"]:
-				market.buy_card(i)
+	# the cows pay back in a day or two of milk, so only early on, and not with the rent at risk
+	if not Run.cows and Run.day <= 2 and Run.coins >= Balance.COW_PRICE + 4:
+		market.buy_cows()
 	for i in market.charm_offers.size():
 		var id: String = market.charm_offers[i]["id"]
-		if id == "temporary" and Run.suspicion < 2:
+		if id == "testimony" and Run.suspicion < 2:
 			continue
-		if Run.coins >= Balance.CHARM_PRICE and id in ["rowan", "nail", "horseshoe", "salt", "temporary"]:
+		if Run.coins >= Balance.CHARM_PRICE and id in ["rowan", "nail", "horseshoe", "salt", "testimony"]:
 			market.buy_charm(i)

@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://bti5bbhttxrbv" path="res://art/folk/farmstead.png" id="9_farmstead"]
 [ext_resource type="Texture2D" uid="uid://b0mlhjbg8go2" path="res://art/folk/top_bar.png" id="10_top_bar"]
 [ext_resource type="Texture2D" uid="uid://cje2wxe1m037h" path="res://art/assets/barn_background.png" id="20_barn_bg"]
-[ext_resource type="Texture2D" uid="uid://bf1d776koxu6u" path="res://art/assets/oven.png" id="21_oven"]
+[ext_resource type="Texture2D" uid="uid://dhl8kp0yld3u6" path="res://art/folk/oven_tall.png" id="21_oven"]
 [ext_resource type="Texture2D" uid="uid://b4bfrlcrng66m" path="res://art/assets/threshing_floor.png" id="22_threshing"]
 [ext_resource type="Texture2D" uid="uid://b60mngy4japbu" path="res://art/assets/hay_pile.png" id="23_hay"]
 [ext_resource type="Texture2D" uid="uid://l0f75g2tuxiq" path="res://art/assets/workbench.png" id="24_workbench"]
@@ -35,32 +35,46 @@
 [ext_resource type="Script" uid="uid://q2t8ctihfj4t" path="res://scripts/board.gd" id="51_board"]
 [ext_resource type="Script" uid="uid://iukofipu10ta" path="res://scripts/ribbon.gd" id="52_ribbon"]
 [ext_resource type="Texture2D" uid="uid://bfe817nvtraqc" path="res://art/folk/parchment_small.png" id="53_paper"]
+[ext_resource type="Texture2D" uid="uid://dogchersar47j" path="res://art/folk/cow_pen.png" id="54_pen"]
+[ext_resource type="Script" uid="uid://dihwaksejh3tp" path="res://scripts/cows.gd" id="55_cows"]
+[ext_resource type="Texture2D" uid="uid://clxo1177401j3" path="res://art/folk/cows/brown_body.png" id="56_brown_body"]
+[ext_resource type="Texture2D" uid="uid://b0a4cmjgunxig" path="res://art/folk/cows/brown_head.png" id="57_brown_head"]
+[ext_resource type="Texture2D" uid="uid://bkcoxbsdchs1w" path="res://art/folk/cows/brown_tail.png" id="58_brown_tail"]
+[ext_resource type="Texture2D" uid="uid://ddn5ourpbdans" path="res://art/folk/cows/patched_body.png" id="59_patched_body"]
+[ext_resource type="Texture2D" uid="uid://c5tjbhv2wqxue" path="res://art/folk/cows/patched_head.png" id="60_patched_head"]
+[ext_resource type="Texture2D" uid="uid://do3dduc6qhyuy" path="res://art/folk/cows/patched_tail.png" id="61_patched_tail"]
+[ext_resource type="Texture2D" uid="uid://dducq4kja1350" path="res://art/icons/rye.svg" id="62_rye"]
+[ext_resource type="Texture2D" uid="uid://h7jbdjt4jfif" path="res://art/icons/cow.svg" id="63_cow"]
+[ext_resource type="Texture2D" uid="uid://dkbp6cmgriyut" path="res://art/icons/pail.svg" id="64_pail"]
+[ext_resource type="Texture2D" uid="uid://ci3obet7m33nb" path="res://art/folk/cows/pail.png" id="65_stool_pail"]
 
 [sub_resource type="AtlasTexture" id="barn_below"]
 atlas = ExtResource("20_barn_bg")
 region = Rect2(0, 164, 1280, 250)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_olivs"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_cx280"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wdnk6"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_sa0ue"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fpowy"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2v3tv"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5i6v8"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_lsurk"]
 
 [sub_resource type="AtlasTexture" id="farm_below"]
 atlas = ExtResource("9_farmstead")
 region = Rect2(0, 164, 1280, 250)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_3no8b"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4pkbj"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_l52d8"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xcr2i"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pgbyd"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_st4b8"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_8uauu"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_d3ar3"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_m27xu"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_d3afn"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_8cbx2"]
 
 [sub_resource type="StyleBoxTexture" id="top_bar"]
 texture = ExtResource("10_top_bar")
@@ -187,17 +201,6 @@ texture = SubResource("barn_below")
 expand_mode = 1
 flip_v = true
 
-[node name="WallLabel" type="Label" parent="Maps/BarnMap" unique_id=234288936]
-layout_mode = 0
-offset_left = 24.0
-offset_top = 8.0
-offset_right = 900.0
-offset_bottom = 38.0
-theme = ExtResource("7_folk")
-theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
-theme_override_font_sizes/font_size = 18
-text = "THE BARN   the kratt lives and works here"
-
 [node name="Lantern" type="Control" parent="Maps/BarnMap" unique_id=1446403406]
 texture_filter = 4
 anchors_preset = 0
@@ -216,7 +219,7 @@ offset_left = 20.0
 offset_top = -39.0
 offset_right = 287.0
 offset_bottom = 303.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_olivs")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_cx280")
 spot_id = "oven"
 art = ExtResource("21_oven")
 
@@ -226,7 +229,7 @@ offset_left = 387.0
 offset_top = 177.0
 offset_right = 680.0
 offset_bottom = 295.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_wdnk6")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_sa0ue")
 spot_id = "threshing_floor"
 art = ExtResource("22_threshing")
 shadow = 0.35
@@ -237,7 +240,7 @@ offset_left = 907.0
 offset_top = 92.0
 offset_right = 1107.0
 offset_bottom = 246.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_fpowy")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_2v3tv")
 spot_id = "hay_pile"
 art = ExtResource("23_hay")
 
@@ -247,7 +250,7 @@ offset_left = 1083.0
 offset_top = 270.0
 offset_right = 1263.0
 offset_bottom = 408.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_5i6v8")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_lsurk")
 spot_id = "workbench"
 art = ExtResource("24_workbench")
 
@@ -301,17 +304,6 @@ texture = SubResource("farm_below")
 expand_mode = 1
 flip_v = true
 
-[node name="ForestLabel" type="Label" parent="Maps/FarmMap" unique_id=155583465]
-layout_mode = 0
-offset_left = 24.0
-offset_top = 12.0
-offset_right = 480.0
-offset_bottom = 40.0
-theme = ExtResource("7_folk")
-theme_override_colors/font_color = Color(0.88, 0.8, 0.66, 1)
-theme_override_font_sizes/font_size = 18
-text = "FOREST   far jobs keep the kratt out of sight"
-
 [node name="BarnShadow" type="Control" parent="Maps/FarmMap" unique_id=2111348675]
 anchors_preset = 0
 offset_left = 4.0
@@ -334,10 +326,10 @@ tag_text = "« Into the barn"
 
 [node name="Pitchfork" type="Control" parent="Maps/FarmMap" unique_id=963157904]
 anchors_preset = 0
-offset_left = 586.0
-offset_top = 318.0
-offset_right = 622.0
-offset_bottom = 404.0
+offset_left = 300.0
+offset_top = 214.0
+offset_right = 336.0
+offset_bottom = 300.0
 rotation = 0.17
 pivot_offset = Vector2(18, 86)
 mouse_filter = 2
@@ -348,7 +340,7 @@ texture = ExtResource("38_pitchfork")
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 74.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_3no8b")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_4pkbj")
 spot_id = "forest"
 background = true
 stand_at = Vector2(670, 76)
@@ -363,21 +355,21 @@ mouse_filter = 2
 
 [node name="Well" parent="Maps/FarmMap" unique_id=1973237283 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 408.0
-offset_top = 98.0
-offset_right = 593.0
-offset_bottom = 244.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_l52d8")
+offset_left = 371.0
+offset_top = 106.0
+offset_right = 556.0
+offset_bottom = 252.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_xcr2i")
 spot_id = "well"
 art = ExtResource("26_well")
 
 [node name="Woodpile" parent="Maps/FarmMap" unique_id=13366260 instance=ExtResource("2_work_spot")]
 layout_mode = 0
-offset_left = 790.0
-offset_top = 195.0
-offset_right = 917.0
-offset_bottom = 288.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_pgbyd")
+offset_left = 380.0
+offset_top = 300.0
+offset_right = 445.0
+offset_bottom = 359.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_st4b8")
 spot_id = "woodpile"
 art = ExtResource("25_woodpile")
 
@@ -387,7 +379,7 @@ offset_left = 1020.0
 offset_top = 26.0
 offset_right = 1287.0
 offset_bottom = 208.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_8uauu")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_d3ar3")
 spot_id = "field"
 art = ExtResource("28_rye_full")
 art_states = {
@@ -402,7 +394,7 @@ offset_left = 1016.0
 offset_top = 139.0
 offset_right = 1283.0
 offset_bottom = 321.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_m27xu")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_d3afn")
 spot_id = "field"
 art = ExtResource("28_rye_full")
 art_states = {
@@ -410,6 +402,48 @@ art_states = {
 "half": ExtResource("29_rye_half")
 }
 shadow = 0.0
+
+[node name="CowPen" parent="Maps/FarmMap" unique_id=1029238894 instance=ExtResource("2_work_spot")]
+layout_mode = 0
+offset_left = 604.0
+offset_top = 106.0
+offset_right = 1004.0
+offset_bottom = 226.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_8cbx2")
+spot_id = "cow_pen"
+art = ExtResource("54_pen")
+shadow = 0.0
+stand_at = Vector2(126, 112)
+
+[node name="Cows" type="Control" parent="Maps/FarmMap/CowPen" unique_id=1309298074]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("55_cows")
+parts = {
+"brown_body": ExtResource("56_brown_body"),
+"brown_head": ExtResource("57_brown_head"),
+"brown_tail": ExtResource("58_brown_tail"),
+"patched_body": ExtResource("59_patched_body"),
+"patched_head": ExtResource("60_patched_head"),
+"patched_tail": ExtResource("61_patched_tail")
+}
+
+[node name="Pail" type="TextureRect" parent="Maps/FarmMap/CowPen" unique_id=861806599]
+texture_filter = 4
+layout_mode = 0
+offset_left = 197.0
+offset_top = 108.0
+offset_right = 257.0
+offset_bottom = 168.0
+mouse_filter = 2
+texture = ExtResource("65_stool_pail")
+expand_mode = 1
 
 [node name="ScarecrowPoint" type="Control" parent="Maps/FarmMap" unique_id=470595908]
 anchors_preset = 0
@@ -422,10 +456,10 @@ mouse_filter = 2
 [node name="Pastor" parent="Maps/FarmMap" unique_id=1975598268 instance=ExtResource("4_pastor")]
 visible = false
 anchors_preset = 0
-offset_left = 650.0
-offset_top = 300.0
-offset_right = 698.0
-offset_bottom = 396.0
+offset_left = 930.0
+offset_top = 296.0
+offset_right = 978.0
+offset_bottom = 392.0
 
 [node name="TopBar" type="Panel" parent="." unique_id=1248410066]
 layout_mode = 0
@@ -688,7 +722,7 @@ offset_right = 354.0
 offset_bottom = 84.0
 theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
 theme_override_font_sizes/font_size = 13
-text = "Orders (it holds 3 at most)"
+text = "Orders"
 
 [node name="Slots" type="HBoxContainer" parent="Bottom/KrattPanel" unique_id=1264010838]
 layout_mode = 0
@@ -869,23 +903,137 @@ vertical_alignment = 1
 
 [node name="DeckLabel" type="Label" parent="Bottom/DeckPanel" unique_id=1021982127]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 46.0
-offset_right = 186.0
-offset_bottom = 130.0
-theme_override_font_sizes/font_size = 15
-text = "Draw pile: 10"
+offset_left = 14.0
+offset_top = 44.0
+offset_right = 190.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
+theme_override_font_sizes/font_size = 14
+text = "Draw pile 13 · played 0"
+horizontal_alignment = 1
+
+[node name="Rye" type="Control" parent="Bottom/DeckPanel" unique_id=287721987]
+anchors_preset = 0
+offset_left = 14.0
+offset_top = 68.0
+offset_right = 190.0
+offset_bottom = 128.0
+mouse_filter = 2
+
+[node name="From" type="TextureRect" parent="Bottom/DeckPanel/Rye" unique_id=1887229373]
+self_modulate = Color(0.2, 0.13, 0.07, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = 48.0
+offset_right = 74.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = ExtResource("62_rye")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Arrow" type="Label" parent="Bottom/DeckPanel/Rye" unique_id=695651626]
+layout_mode = 0
+offset_left = 76.0
+offset_top = -2.0
+offset_right = 100.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
+theme_override_font_sizes/font_size = 18
+text = "»"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="To" type="TextureRect" parent="Bottom/DeckPanel/Rye" unique_id=2145934646]
+self_modulate = Color(0.2, 0.13, 0.07, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = 102.0
+offset_right = 128.0
+offset_bottom = 26.0
+rotation = -0.785398
+pivot_offset = Vector2(13, 13)
+mouse_filter = 2
+texture = ExtResource("44_bread")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Bottom/DeckPanel/Rye" unique_id=1489192475]
+layout_mode = 0
+offset_top = 27.0
+offset_right = 176.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.2, 0.13, 0.07, 1)
+theme_override_font_sizes/font_size = 14
+text = "..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Cows" type="Control" parent="Bottom/DeckPanel" unique_id=550238655]
+anchors_preset = 0
+offset_left = 14.0
+offset_top = 130.0
+offset_right = 190.0
+offset_bottom = 190.0
+mouse_filter = 2
+
+[node name="From" type="TextureRect" parent="Bottom/DeckPanel/Cows" unique_id=1659455961]
+self_modulate = Color(0.2, 0.13, 0.07, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = 48.0
+offset_right = 74.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = ExtResource("63_cow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Arrow" type="Label" parent="Bottom/DeckPanel/Cows" unique_id=2041887999]
+layout_mode = 0
+offset_left = 76.0
+offset_top = -2.0
+offset_right = 100.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
+theme_override_font_sizes/font_size = 18
+text = "»"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="To" type="TextureRect" parent="Bottom/DeckPanel/Cows" unique_id=1433405805]
+self_modulate = Color(0.2, 0.13, 0.07, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = 102.0
+offset_right = 128.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = ExtResource("64_pail")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Bottom/DeckPanel/Cows" unique_id=1790557329]
+layout_mode = 0
+offset_top = 27.0
+offset_right = 176.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.2, 0.13, 0.07, 1)
+theme_override_font_sizes/font_size = 14
+text = "..."
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="HintLabel" type="Label" parent="Bottom/DeckPanel" unique_id=43215236]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 134.0
-offset_right = 186.0
+offset_left = 14.0
+offset_top = 198.0
+offset_right = 190.0
 offset_bottom = 218.0
 theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
-theme_override_font_sizes/font_size = 14
-text = "Drag a card onto the place in its picture. Hold Shift to speed up."
-autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+text = "Hold Shift to speed up"
+horizontal_alignment = 1
 
 [node name="Dialogue" type="Panel" parent="." unique_id=1023550533]
 visible = false
@@ -926,21 +1074,21 @@ theme_override_constants/separation = 4
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "1. Give him a loaf of bread  (-1 bread, he leaves soon)"
+text = "1. Give him a loaf  (-1 bread, he leaves)"
 alignment = 0
 
 [node name="Sermon" type="Button" parent="Dialogue/Options" unique_id=683192322]
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "2. Talk about Sunday's sermon  (takes long, -1 suspicion if he saw nothing)"
+text = "2. Talk about the sermon  (slow; -1 suspicion if he saw nothing)"
 alignment = 0
 
 [node name="Excuse" type="Button" parent="Dialogue/Options" unique_id=234014360]
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "3. Say the cow is sick and you have to go  (quick, +1 suspicion)"
+text = "3. Say a cow is sick  (quick; +1 suspicion)"
 alignment = 0
 
 [node name="PatienceLabel" type="Label" parent="Dialogue" unique_id=1438905700]

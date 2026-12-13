@@ -16,6 +16,7 @@ func _ready() -> void:
 	await test_cards_and_queue()
 	await test_drag_and_drop_hooks()
 	await test_hand()
+	await test_deck_logic()
 	await test_learning()
 	await test_fuse_and_rampages()
 	await test_visit_seen()
@@ -90,6 +91,14 @@ func smashed_spots(day: Node) -> Array:
 
 
 ## A card of the given job from the hand, or a new one put into the hand.
+## True if the hand has a card for the job (unlike card_for, this never adds one).
+func in_hand(day: Node, job: String) -> bool:
+	for card in day.hand_box.get_children():
+		if card.job == job and not card.is_queued_for_deletion():
+			return true
+	return false
+
+
 func card_for(day: Node, job: String):
 	for card in day.hand_box.get_children():
 		if card.job == job and not card.is_queued_for_deletion():
@@ -222,6 +231,78 @@ func test_hand() -> void:
 	await done(day)
 
 
+func test_deck_logic() -> void:
+	print("cards that bring others, and the cows")
+	check(not Balance.START_DECK.has("bake"), "Bake Bread isn't in the deck")
+	var day := new_day(31)
+	check(not day.spots["cow_pen"].visible and not day.cow_row.visible and not day.can_smash("cow_pen"),
+		"without cows there is no pen, and a rampage can't smash one")
+	var mow = card_for(day, "mow")
+	day.play_card(mow, day.spots["field"])
+	check(day.rye_text.text.begins_with("Mowing"), "while the rye is waiting to be mown, the Deck panel says bread comes next")
+	run_for(day, Balance.TRAVEL_OTHER_MAP + Balance.JOBS["mow"]["time"] + 0.5)
+	check(day.next_cards == ["bake"] and day.rye_text.text.begins_with("Rye mown"),
+		"once the rye is mown, Bake Bread is the next card")
+	day.play_card(day.hand_box.cards()[0], day.spots[Balance.JOBS[day.hand_box.cards()[0].job]["spot"]])
+	var bake = null
+	for card in day.hand_box.cards():
+		if card.job == "bake":
+			bake = card
+	check(bake != null and bake.extra and day.next_cards.is_empty(), "and it comes with the next card drawn")
+	var discards: int = day.discard.size()
+	day.play_card(bake, day.spots["oven"])
+	check(day.discard.size() == discards, "it is used up once played: it doesn't go back into the deck")
+	await done(day)
+
+	# the cows: a Feed the Cows card every morning, one Milk the Cows card the day after they were fed
+	Run.new_run(32)
+	Run.day = 3
+	Run.cows = true
+	day = load("res://scenes/day.tscn").instantiate()
+	add_child(day)
+	day.set_process(false)
+	var jobs := []
+	for card in day.hand_box.cards():
+		jobs.append(card.job)
+	check(day.spots["cow_pen"].visible and day.cow_row.visible and day.can_smash("cow_pen")
+		and jobs.count("feed") == 1 and not jobs.has("milk"),
+		"with cows the pen is there, and the morning hand has one Feed the Cows card")
+	var feed = null
+	for card in day.hand_box.cards():
+		if card.job == "feed":
+			feed = card
+	day.play_card(feed, day.spots["cow_pen"])
+	run_for(day, Balance.TRAVEL_OTHER_MAP + Balance.JOBS["feed"]["time"] + 0.5)
+	check(Run.cows_fed_day == 3 and day.cow_text.text.begins_with("Fed"), "fed cows give milk the next day")
+	await done(day)
+	Run.day = 4
+	day = load("res://scenes/day.tscn").instantiate()
+	add_child(day)
+	day.set_process(false)
+	jobs = []
+	var milk = null
+	for card in day.hand_box.cards():
+		jobs.append(card.job)
+		if card.job == "milk":
+			milk = card
+	check(jobs.count("milk") == 1 and jobs.count("feed") == 1 and day.cow_text.text.begins_with("Milk"),
+		"the next morning: one Milk the Cows card, and a Feed card again")
+	var coins := Run.coins
+	day.play_card(milk, day.spots["cow_pen"])
+	run_for(day, Balance.TRAVEL_OTHER_MAP + Balance.JOBS["milk"]["time"] + 0.5)
+	check(Run.coins == coins + Balance.JOBS["milk"]["coins"], "milking pays %d coins" % Balance.JOBS["milk"]["coins"])
+	await done(day)
+	Run.day = 5
+	day = load("res://scenes/day.tscn").instantiate()
+	add_child(day)
+	day.set_process(false)
+	jobs = []
+	for card in day.hand_box.cards():
+		jobs.append(card.job)
+	check(not jobs.has("milk") and jobs.has("feed"), "no feeding yesterday, no milk today")
+	await done(day)
+
+
 func test_learning() -> void:
 	print("work, rewards and learning")
 	var day := new_day(2)
@@ -279,6 +360,8 @@ func test_fuse_and_rampages() -> void:
 	# a kratt idling as a scarecrow smashes the rye field it stands in, both of its pictures
 	day = new_day(33)
 	day.visit_time = 9999.0
+	var deck_mows: int = Run.deck.count("mow")
+	card_for(day, "mow")                          # a Mow Rye card in the hand, to see it burn
 	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
 	day.toggle_disguise()
 	run_for(day, Run.fuse_today() + 2.5)
@@ -287,10 +370,36 @@ func test_fuse_and_rampages() -> void:
 	for part in field_parts:
 		all_dark = all_dark and part.smashed
 	check(Run.rampages == 1 and all_dark and not day.disguised, "a scarecrow kratt smashes the rye field it stands in, all of it")
+	check(not in_hand(day, "mow") and Run.deck.count("mow") == deck_mows,
+		"its Mow Rye cards in the hand burn, but only for today: the deck keeps them")
 	var refused := true
 	for part in field_parts:
 		refused = refused and not day.play_card(card_for(day, "mow"), part)
 	check(refused, "neither part of a smashed field takes a card")
+	var drawn_mow := false
+	for i in 3 * Run.deck.size():
+		drawn_mow = drawn_mow or day._draw_playable() == "mow"
+	check(not drawn_mow and day.rye_text.text == "Field smashed till tomorrow",
+		"and no Mow Rye comes into the hand while the field is smashed: the Deck panel says why")
+	await done(day)
+	Run.day += 1
+	day = load("res://scenes/day.tscn").instantiate()
+	add_child(day)
+	day.set_process(false)
+	var mows := 0
+	for card in day.hand_box.cards():
+		mows += 1 if card.job == "mow" else 0
+	check(not day.spots["field"].smashed and mows + day.draw_pile.count("mow") == deck_mows,
+		"the next morning the field is mended and every Mow Rye card is back")
+	await done(day)
+
+	# the Iron Nail: a rampage smashes nothing
+	day = new_day(3)
+	Run.charms.append("nail")
+	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
+	run_for(day, Balance.TRAVEL_SAME_MAP + Balance.JOBS["straws"]["time"] + Run.fuse_today() + 1.0)
+	check(Run.rampages == 1 and smashed_spots(day).is_empty() and day.hand_box.cards().size() == Balance.HAND_SIZE,
+		"with the Iron Nail a rampage still counts, but nothing is smashed")
 	await done(day)
 
 
@@ -495,40 +604,45 @@ func test_market() -> void:
 	var market = load("res://scenes/market.tscn").instantiate()
 	add_child(market)
 	await get_tree().process_frame
-	var deck_before: int = Run.deck.size()
-	var job: String = market.offers[0]["job"]
-	market.buy_card(0)
-	check(Run.deck.size() == deck_before + 1 and Run.coins == 30 - Balance.JOBS[job]["price"], "buying a card adds it to the deck")
-	market.buy_card(0)
-	check(Run.deck.size() == deck_before + 1, "each offer can only be bought once")
+	check(not market.has_node("CardsPanel") and market.get_node("VillagePanel/Title").text == "The village market",
+		"no task cards for sale: the village market sells charms")
+	var wares: int = market.wares_box.get_child_count()
+	check(wares == market.charm_offers.size() + 1, "and the cows, every night until you have them")
+	var offered: Array = []
+	for offer in market.charm_offers:
+		offered.append(offer["id"])
+	check(offered.size() == Balance.CHARM_OFFERS + 1 and offered.count("testimony") == 1 and offered[-1] == "testimony",
+		"%d charms and a Testimony, every night" % Balance.CHARM_OFFERS)
 	var coins: int = Run.coins
-	Run.skill["straws"] = 4
-	market.forget_job("straws", false)
-	check(Run.skill["straws"] == 3 and Run.coins == coins - Balance.FORGET_LEVEL_PRICE,
-		"the kratt can forget one level of a job for a price")
-	market.forget_job("straws", true)
-	check(Run.skill["straws"] == 0 and is_equal_approx(Run.job_time("straws"), Balance.JOBS["straws"]["time"])
-		and Run.coins == coins - Balance.FORGET_LEVEL_PRICE - Balance.FORGET_ALL_PRICE,
-		"or forget it completely, back to the base time")
+	market.buy_cows()
+	check(Run.cows and Run.coins == coins - Balance.COW_PRICE, "the cows can be bought")
+	market.buy_cows()
+	check(Run.coins == coins - Balance.COW_PRICE, "only once")
 	coins = Run.coins
-	market.forget_job("straws", false)
-	market.forget_job("straws", true)
+	Run.skill["straws"] = 4
+	market.forget_job("straws")
+	check(Run.skill["straws"] == 0 and is_equal_approx(Run.job_time("straws"), Balance.JOBS["straws"]["time"])
+		and Run.coins == coins - Balance.FORGET_PRICE, "the kratt can forget a job completely, back to the base time")
+	coins = Run.coins
+	market.forget_job("straws")
 	check(Run.skill["straws"] == 0 and Run.coins == coins, "a job it hasn't learned can't be forgotten")
+	var jobs: Array = market.known_jobs()
+	check(jobs.has("bake") and jobs.has("milk") and jobs.has("feed"),
+		"it can forget the bread mown rye brings, and the cows' jobs once you have them")
+	Run.coins = 30
 	if market.charm_offers.size() > 0:
 		var id: String = market.charm_offers[0]["id"]
-		if id == "temporary":
-			Run.suspicion = 1
 		market.buy_charm(0)
-		check(Run.has_charm(id) or id == "temporary", "a charm can be bought")
-	# the Temporary charm lowers suspicion once and isn't kept
+		check(Run.has_charm(id), "a charm can be bought")
+	# the Testimony lowers suspicion by 1 and isn't kept
 	Run.coins = 30
 	Run.suspicion = 3
-	market.charm_offers = [{"id": "temporary", "sold": false}]
+	market.charm_offers = [{"id": "testimony", "sold": false}]
 	market.buy_charm(0)
-	check(Run.suspicion == 3 - Balance.TEMPORARY_SUSPICION and not Run.has_charm("temporary")
-		and Run.coins == 30 - Balance.CHARM_PRICE, "the Temporary charm lowers suspicion and is used up")
+	check(Run.suspicion == 2 and Balance.TESTIMONY_SUSPICION == 1 and not Run.has_charm("testimony")
+		and Run.coins == 30 - Balance.CHARM_PRICE, "a Testimony lowers suspicion by 1 and is used up")
 	Run.suspicion = 0
-	market.charm_offers = [{"id": "temporary", "sold": false}]
+	market.charm_offers = [{"id": "testimony", "sold": false}]
 	market.buy_charm(0)
 	check(Run.coins == 30 - Balance.CHARM_PRICE, "it can't be bought with no suspicion to lower")
 	await done(market)
@@ -795,6 +909,25 @@ func test_tutorial() -> void:
 	tut.overlay._on_next()
 	await done(day)
 
+	# the first day with cows: the tip goes out to the pen on the farmstead
+	for id in Run.TUTORIALS:
+		Run.tutorials_seen[id] = id != "cows"
+	Run.new_run(27)
+	Run.day = 2
+	Run.cows = true
+	day = load("res://scenes/day.tscn").instantiate()
+	add_child(day)
+	day.set_process(false)
+	check(day.shown_map == "barn", "the day opens in the barn")
+	tut = day.start_tutorial()
+	await get_tree().process_frame
+	var pen_rect: Rect2 = tut.overlay.rect_of(day.spots["cow_pen"])
+	check(tut.overlay.step_id == "cows" and day.shown_map == "farm" and pen_rect.has_area(),
+		"the cows tip shows the pen out on the farmstead")
+	tut.overlay._on_next()
+	check(not get_tree().paused and Run.is_tutorial_seen("cows"), "and goes after OK")
+	await done(day)
+
 	# the pastor's tips: only those are left to see
 	for id in Run.TUTORIALS:
 		Run.tutorials_seen[id] = not id.begins_with("pastor")
@@ -822,8 +955,8 @@ func test_tutorial() -> void:
 	await get_tree().process_frame
 	var tour = market.start_tutorial()
 	await get_tree().process_frame
-	check(tour.is_showing() and tour.tour.size() == 4 and get_tree().paused, "the first night market has a 4-step tour")
-	for i in 4:
+	check(tour.is_showing() and tour.tour.size() == 3 and get_tree().paused, "the first night market has a 3-step tour")
+	for i in 3:
 		await get_tree().process_frame
 		tour._on_next()
 	check(market.tutorial == null and Run.tutorials_seen.get("market", false) and not get_tree().paused,

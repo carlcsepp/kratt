@@ -8,6 +8,13 @@
 [ext_resource type="Texture2D" uid="uid://bujfmlc6nooc4" path="res://art/icons/bread.svg" id="6_bread"]
 [ext_resource type="Texture2D" uid="uid://t48xkspb2v8d" path="res://art/icons/eye.svg" id="7_eye"]
 [ext_resource type="Texture2D" uid="uid://c107exx05jtvh" path="res://art/icons/burst.svg" id="8_burst"]
+[ext_resource type="Texture2D" uid="uid://dv4k5akrv5pec" path="res://art/folk/items/horseshoe.png" id="9_horseshoe"]
+[ext_resource type="Texture2D" uid="uid://ceex5qn4htmod" path="res://art/folk/items/nail.png" id="10_nail"]
+[ext_resource type="Texture2D" uid="uid://cew8hq4shwa53" path="res://art/folk/items/rowan.png" id="11_rowan"]
+[ext_resource type="Texture2D" uid="uid://dgxuu4djbro3h" path="res://art/folk/items/salt.png" id="12_salt"]
+[ext_resource type="Texture2D" uid="uid://dgk8c0sw621bg" path="res://art/folk/items/crust.png" id="13_crust"]
+[ext_resource type="Texture2D" uid="uid://caeagebjy605b" path="res://art/folk/items/testimony.png" id="14_testimony"]
+[ext_resource type="Texture2D" uid="uid://bkp8wimvh84pp" path="res://art/folk/items/cows.png" id="15_cows"]
 
 [sub_resource type="StyleBoxFlat" id="top_bar"]
 bg_color = Color(0.086, 0.067, 0.051, 1)
@@ -101,6 +108,15 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_folk")
 script = ExtResource("1_market")
+pictures = {
+"horseshoe": ExtResource("9_horseshoe"),
+"nail": ExtResource("10_nail"),
+"rowan": ExtResource("11_rowan"),
+"salt": ExtResource("12_salt"),
+"crust": ExtResource("13_crust"),
+"testimony": ExtResource("14_testimony"),
+"cows": ExtResource("15_cows")
+}
 
 [node name="Bg" type="TextureRect" parent="."]
 layout_mode = 1
@@ -130,7 +146,7 @@ offset_right = 520.0
 offset_bottom = 62.0
 theme_type_variation = &"NightLabel"
 theme_override_font_sizes/font_size = 30
-text = "Night market"
+text = "The night market"
 vertical_alignment = 1
 
 [node name="Stats" type="Control" parent="TopBar"]
@@ -260,86 +276,39 @@ theme_override_font_sizes/font_size = 22
 text = "0/35"
 vertical_alignment = 1
 
-[node name="CardsPanel" type="Panel" parent="."]
+[node name="VillagePanel" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 128.0
-offset_top = 90.0
-offset_right = 676.0
+offset_left = 101.0
+offset_top = 86.0
+offset_right = 1184.0
 offset_bottom = 400.0
 theme_override_styles/panel = SubResource("paper")
 
-[node name="Title" type="Label" parent="CardsPanel"]
+[node name="Title" type="Label" parent="VillagePanel"]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 14.0
-offset_right = 528.0
-offset_bottom = 44.0
+offset_left = 22.0
+offset_top = 12.0
+offset_right = 600.0
+offset_bottom = 42.0
 theme_override_font_sizes/font_size = 23
-text = "Buy task cards"
+text = "The village market"
 
-[node name="Hint" type="Label" parent="CardsPanel"]
+[node name="Wares" type="HBoxContainer" parent="VillagePanel"]
 layout_mode = 0
 offset_left = 20.0
-offset_top = 44.0
-offset_right = 528.0
-offset_bottom = 66.0
-theme_override_colors/font_color = Color(0.42, 0.3, 0.2, 1)
-theme_override_font_sizes/font_size = 15
-text = "They go into your deck, so you draw those jobs more often."
+offset_top = 48.0
+offset_right = 1063.0
+offset_bottom = 266.0
+theme_override_constants/separation = 24
+alignment = 1
 
-[node name="Offers" type="VBoxContainer" parent="CardsPanel"]
+[node name="Owned" type="HBoxContainer" parent="VillagePanel"]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 92.0
-offset_right = 527.0
-offset_bottom = 300.0
-theme_override_constants/separation = 20
-
-[node name="CharmsPanel" type="Panel" parent="."]
-layout_mode = 0
-offset_left = 696.0
-offset_top = 90.0
-offset_right = 1161.0
-offset_bottom = 400.0
-theme_override_styles/panel = SubResource("paper")
-
-[node name="Title" type="Label" parent="CharmsPanel"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 14.0
-offset_right = 445.0
-offset_bottom = 44.0
-theme_override_font_sizes/font_size = 23
-text = "Folk charms"
-
-[node name="Hint" type="Label" parent="CharmsPanel"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 44.0
-offset_right = 445.0
-offset_bottom = 66.0
-theme_override_colors/font_color = Color(0.42, 0.3, 0.2, 1)
-theme_override_font_sizes/font_size = 15
-text = "Most work for the rest of the run."
-
-[node name="Charms" type="VBoxContainer" parent="CharmsPanel"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 100.0
-offset_right = 445.0
-offset_bottom = 250.0
-theme_override_constants/separation = 26
-
-[node name="OwnedCharms" type="Label" parent="CharmsPanel"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 254.0
-offset_right = 445.0
-offset_bottom = 300.0
-theme_override_colors/font_color = Color(0.3, 0.2, 0.12, 1)
-theme_override_font_sizes/font_size = 15
-text = "Your charms: none yet"
-autowrap_mode = 3
+offset_left = 22.0
+offset_top = 270.0
+offset_right = 1063.0
+offset_bottom = 304.0
+theme_override_constants/separation = 8
 
 [node name="ForgetPanel" type="Panel" parent="."]
 layout_mode = 0
@@ -368,7 +337,7 @@ offset_bottom = 62.0
 theme_type_variation = &"NightLabel"
 theme_override_colors/font_color = Color(0.7, 0.62, 0.5, 1)
 theme_override_font_sizes/font_size = 15
-text = "A job it has learned gets slower again: one level, or back to its base time."
+text = "It gets slow at it again, so the job keeps it busy longer."
 
 [node name="DeckBadge" type="Panel" parent="ForgetPanel"]
 layout_mode = 0
@@ -387,7 +356,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"NightLabel"
 theme_override_font_sizes/font_size = 16
-text = "Your deck: 15 cards, endless"
+text = "Your deck: 17 cards"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -398,7 +367,7 @@ offset_top = 69.0
 offset_right = 1037.0
 offset_bottom = 250.0
 theme_override_constants/h_separation = 36
-theme_override_constants/v_separation = 10
+theme_override_constants/v_separation = 4
 columns = 2
 
 [node name="Message" type="Label" parent="ForgetPanel"]

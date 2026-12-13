@@ -1,6 +1,6 @@
 extends Node
 ## Autoload "Run": the state of one run that survives scene changes
-## (day, coins, bread, suspicion, rampages, deck, the kratt's skills, charms),
+## (day, coins, bread, suspicion, rampages, deck, the kratt's skills, charms, the cows),
 ## plus full screen, the one setting kept between launches, and which tutorial tips the player
 ## has seen. Those are not kept: the tutorial is on every time the game starts.
 ## F11 switches full screen on and off anywhere in the game, even while a tutorial tip pauses it.
@@ -9,8 +9,8 @@ const Balance = preload("res://scripts/balance.gd")
 const SETTINGS_PATH := "user://settings.cfg"
 ## Every part of the tutorial, each shown once: the day 1 intro, the tips that come up the first
 ## time something happens on a day (scripts/day_tutorial.gd), and the first night market.
-const TUTORIALS := ["intro", "clock", "queue", "learned", "fuse", "rampage", "suspicion", "bread",
-	"pastor_coming", "pastor_answer", "market"]
+const TUTORIALS := ["intro", "clock", "queue", "learned", "fuse", "rampage", "suspicion", "rye", "bread",
+	"cows", "pastor_coming", "pastor_answer", "market"]
 
 var day := 1
 var coins := 0
@@ -20,6 +20,8 @@ var rampages := 0
 var deck: Array[String] = []
 var skill := {}                 # job id -> how many times the kratt has done it
 var charms: Array[String] = []
+var cows := false               # bought at the night market; they live in the pen on the farmstead
+var cows_fed_day := 0           # the last day they were fed: they give milk the day after
 var jobs_done := 0
 var won := false
 var ended := false
@@ -147,6 +149,8 @@ func new_run(seed_value: int = -1) -> void:
 	for job in Balance.JOBS:
 		skill[job] = 0
 	charms.clear()
+	cows = false
+	cows_fed_day = 0
 	jobs_done = 0
 	won = false
 	ended = false
@@ -181,6 +185,11 @@ func ladder_bread() -> int:
 
 func has_charm(id: String) -> bool:
 	return charms.has(id)
+
+
+## True if the cows were fed yesterday, so there is milk today.
+func milk_today() -> bool:
+	return cows and cows_fed_day > 0 and cows_fed_day == day - 1
 
 
 ## A shuffled copy of the deck, used as the day's draw pile.

@@ -3,7 +3,7 @@ extends Node
 ## and suspicion, the burst and the eye in the top bar) and one card to play. After that it explains
 ## each thing when it first matters: a short tip comes up the first time something happens: the
 ## clock starts, the kratt's orders are full, it learns a job, its fuse burns, a rampage,
-## suspicion, bread, the pastor coming and waiting for an answer.
+## suspicion, mown rye, bread, the first day with the cows, the pastor coming and waiting for an answer.
 ## The game is paused while a tip is on screen (tutorial_overlay.gd does that) and goes on when
 ## the player presses OK. Only "drag this card there" lets the game run, so the card can be played.
 ## Every tip is shown once and remembered between runs (Run.tutorials_seen), so one that never
@@ -14,7 +14,7 @@ const Balance = preload("res://scripts/balance.gd")
 const OverlayScene = preload("res://scenes/tutorial_overlay.tscn")
 
 ## The tips, besides the "intro" that opens day 1.
-const TIPS := ["clock", "queue", "learned", "fuse", "rampage", "suspicion", "bread", "pastor_coming", "pastor_answer"]
+const TIPS := ["clock", "queue", "learned", "fuse", "rampage", "suspicion", "rye", "bread", "cows", "pastor_coming", "pastor_answer"]
 const TIP_DIM := 0.5            # how dark the game gets around a tip
 
 var day: Node
@@ -59,6 +59,16 @@ func start(day_node: Node) -> void:
 		])
 	else:
 		stage = "tips"
+		_cows_tip()
+
+
+## The first day the cows are in their pen: what they are for. The day opens in the barn, so the
+## tip goes out to the farmstead first, where the pen is.
+func _cows_tip() -> void:
+	if Run.cows:
+		tip("cows", [day.spots["cow_pen"], day.get_node("Bottom/DeckPanel/Cows")],
+			"Your cows. Feed them today and tomorrow you get one Milk the Cows card: %d coins." % Balance.JOBS["milk"]["coins"],
+			Callable(), Callable(day, "show_map").bind("farm"))
 
 
 ## The card the intro asks for: a barn job if there is one (the barn is on screen), never a theft.
@@ -123,6 +133,9 @@ func _on_job_finished(job: String) -> void:
 		targets = [day.hand_box]
 	tip("learned", targets,
 		"Job done. The kratt has learned it: next time it's faster, so it runs out of work sooner.")
+	if Balance.NEXT_CARD.has(job):
+		tip("rye", [day.get_node("Bottom/DeckPanel/Rye")],
+			"The rye is mown, so Bake Bread is your next card. Bread only comes from mown rye.")
 	if Balance.JOBS[job]["bread"] > 0:
 		tip("bread", [day.bread_label],
 			"Fresh bread. Save it up: on the last night you need %d loaves for the bread ladder." % Run.ladder_bread())
@@ -132,7 +145,7 @@ func _on_rampage(spot_id: String) -> void:
 	var text := "Rampage! The third one kills you."
 	var targets: Array = [day.rampage_label]
 	if spot_id != "":
-		text = "Rampage! The kratt smashed the %s next to it. The third rampage kills you." % Balance.SPOTS[spot_id]["name"].to_lower()
+		text = "Rampage! The kratt smashed the %s next to it: its cards are gone until tomorrow. The third rampage kills you." % Balance.SPOTS[spot_id]["name"].to_lower()
 		targets.append(day.spots[spot_id])
 	tip("rampage", targets, text)
 
@@ -154,13 +167,14 @@ func _on_pastor_arrived() -> void:
 
 ## Queues a tip that hasn't been seen yet. It shows right away, or when the one on screen closes.
 ## `still` (optional) says whether it is still true by then; if not, it waits for the next time.
-func tip(id: String, targets: Array, text: String, still := Callable()) -> void:
+## `enter` (optional) runs just before it shows, e.g. to go to the screen its targets are on.
+func tip(id: String, targets: Array, text: String, still := Callable(), enter := Callable()) -> void:
 	if stage != "tips" or Run.is_tutorial_seen(id):
 		return
 	for waiting in queue:
 		if waiting["id"] == id:
 			return
-	queue.append({"id": id, "targets": targets, "text": text, "still": still})
+	queue.append({"id": id, "targets": targets, "text": text, "still": still, "enter": enter})
 	_show_next_tip()
 
 
@@ -175,6 +189,9 @@ func _show_next_tip() -> void:
 		if still.is_valid() and not still.call():
 			continue
 		Run.mark_tutorial_seen(next["id"])
+		var enter: Callable = next["enter"]
+		if enter.is_valid():
+			enter.call()
 		overlay.show_step(next["targets"], next["text"], {"next": "OK", "dim": TIP_DIM, "id": next["id"]})
 		return
 

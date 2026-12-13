@@ -3,7 +3,12 @@ extends Control
 ## Drag task cards onto work spots to give the kratt orders (max 3 at a time). It works through
 ## them on its own and gets faster at jobs it repeats. Once it has had its first order of the day,
 ## its idle fuse burns whenever it has nothing to do, and when the fuse runs out it goes on a
-## rampage. The deck never runs out: played cards are shuffled back in when the draw pile is empty.
+## rampage: it smashes a work spot, and that spot's cards burn. A smashed spot stays dark until the
+## next day, and until then its cards don't come into the hand; the whole deck is back every morning.
+## The deck never runs out: played cards are shuffled back in when the draw pile is empty.
+## Some cards bring others: when the kratt has mown the rye, Bake Bread is the next card you draw
+## (Balance.NEXT_CARD). With the cows, every morning's hand has a Feed the Cows card, and the day
+## after they were fed it has one Milk the Cows card too. The Deck panel shows how these go.
 ## Keep the kratt out of the pastor's sight while he visits, and pay the rent in the evening.
 ## Day 1 opens with the kratt being made (scenes/forging.tscn); every other day opens with the
 ## dawn (scenes/dawn.tscn): the sun comes up and "Day 2" shows.
@@ -29,6 +34,8 @@ signal pastor_arrived
 
 const ORANGE := Color(0.91, 0.35, 0.05)
 const FUSE_CALM := Color(0.2, 0.13, 0.07)  # the fuse while it isn't burning: ink (it burns ORANGE)
+const DECK_INK := Color(0.2, 0.13, 0.07)   # the Deck panel's lines...
+const DECK_LIT := Color(0.62, 0.24, 0.07)  # ...and when one of them is ready (bread to bake, milk)
 
 @onready var barn_map: Control = $Maps/BarnMap
 @onready var farm_map: Control = $Maps/FarmMap
@@ -55,6 +62,9 @@ const FUSE_CALM := Color(0.2, 0.13, 0.07)  # the fuse while it isn't burning: in
 @onready var disguise_button: Button = $Bottom/KrattPanel/DisguiseButton
 @onready var hand_box: Control = $Bottom/Hand       # the fanned hand of cards (scripts/hand.gd)
 @onready var deck_label: Label = $Bottom/DeckPanel/DeckLabel
+@onready var rye_text: Label = $Bottom/DeckPanel/Rye/Text
+@onready var cow_row: Control = $Bottom/DeckPanel/Cows
+@onready var cow_text: Label = $Bottom/DeckPanel/Cows/Text
 @onready var dialogue: Control = $Dialogue
 @onready var dialogue_line: Label = $Dialogue/Line
 @onready var option_buttons: Array = [$Dialogue/Options/Bribe, $Dialogue/Options/Sermon, $Dialogue/Options/Excuse]
@@ -68,6 +78,8 @@ var spots := {}                  # spot id -> work spot node
 var spot_parts := {}             # spot id -> all of its nodes (the rye field is two pictures)
 var draw_pile: Array[String] = []
 var discard: Array[String] = []  # played cards, shuffled back into the draw pile when it runs out
+var next_cards: Array[String] = []  # drawn before the draw pile: the cows' cards in the morning, and
+									# Bake Bread once the rye is mown. They don't go back into the deck.
 var played: Array[String] = []
 var orders: Array = []           # waiting orders: {"job", "spot"}
 var current := {}                # order being done: {"job", "spot", "phase", "t", "travel", "work_t", "dur"}
@@ -117,7 +129,6 @@ func _ready() -> void:
 		option_buttons[i].pressed.connect(choose_option.bind(i))
 	evening_button.pressed.connect(_on_evening_continue)
 	hand_box.day = self
-	$Bottom/DeckPanel/HintLabel.text = "Drag a card onto the place in its picture. Hold Shift to speed up."
 	start_day()
 	if not Run.testing:
 		play_dawn()
@@ -176,21 +187,26 @@ func start_day() -> void:
 	hand_box.visible = true
 	for id in spots:
 		smash_spot(id, false)
+	for part in spot_parts.get("cow_pen", []):
+		part.visible = Run.cows      # the pen is only there once you have the cows
 	for card in hand_box.get_children():
 		hand_box.remove_child(card)
 		card.queue_free()
 	draw_pile = Run.shuffled_deck()
 	discard.clear()
 	played.clear()
+	next_cards.clear()
+	if Run.cows:
+		next_cards.append("feed")        # they want feeding every morning...
+		if Run.milk_today():
+			next_cards.append("milk")    # ...and give milk the day after
 	fill_hand()
 	kratt.mode = "normal"
 	kratt.visible = true
 	place_kratt("barn", spots["threshing_floor"].work_point())
 	kratt_spot = ""
 	show_map("barn")
-	var quiet := "" if pastor_today else " Nobody visits today."
-	show_banner("Day %d of %d. Rent tonight: %d coins. The clock starts with your first order.%s" % [
-		Run.day, Balance.DAYS, Run.rent_today(), quiet])
+	show_banner("Rent tonight: %d coins%s" % [Run.rent_today(), "" if pastor_today else " · nobody visits today"])
 	update_ui()
 
 
@@ -239,13 +255,45 @@ func step(delta: float) -> void:
 func draw_card() -> void:
 	if hand_box.get_child_count() >= Balance.HAND_SIZE:
 		return
-	if draw_pile.is_empty():
-		refill_draw_pile()
-	if draw_pile.is_empty():
-		return
+	var job := _next_extra()
+	var extra := job != ""
+	if not extra:
+		job = _draw_playable()
+		if job == "":
+			return
 	var card = CardScene.instantiate()
-	card.setup(draw_pile.pop_back())
+	card.setup(job)
+	card.extra = extra
 	hand_box.add_child(card)
+
+
+## The first card waiting in next_cards that can be played today ("" if none). One for a smashed
+## spot keeps waiting.
+func _next_extra() -> String:
+	for i in next_cards.size():
+		if not spot_smashed(next_cards[i]):
+			var job: String = next_cards[i]
+			next_cards.remove_at(i)
+			return job
+	return ""
+
+
+## The next card from the draw pile that can be played today ("" if none). A card whose work spot
+## is smashed is left out for the rest of the day: it's back with the whole deck tomorrow.
+func _draw_playable() -> String:
+	for attempt in 2:
+		if draw_pile.is_empty():
+			refill_draw_pile()
+		while not draw_pile.is_empty():
+			var job: String = draw_pile.pop_back()
+			if not spot_smashed(job):
+				return job
+	return ""
+
+
+## True if the job's work spot is smashed (until tomorrow).
+func spot_smashed(job: String) -> bool:
+	return spots[Balance.JOBS[job]["spot"]].smashed
 
 
 ## The deck is endless: an empty draw pile is refilled by shuffling the played cards back in
@@ -290,7 +338,8 @@ func play_card(card: Variant, spot: Variant) -> bool:
 	var job: String = card.job
 	orders.append({"job": job, "spot": spot.spot_id})
 	played.append(card.job)
-	discard.append(card.job)
+	if not card.extra:
+		discard.append(card.job)     # back into the deck; the extra cards are used up
 	day_started = true
 	hand_box.remove_child(card)
 	card.queue_free()
@@ -408,9 +457,17 @@ func finish_order() -> void:
 		bits.append("+%d coins" % coins)
 	if bread > 0:
 		bits.append("+%d bread" % bread)
+	var follow: String = Balance.NEXT_CARD.get(job, "")
+	if follow != "":
+		next_cards.append(follow)         # mown rye: Bake Bread is the next card you draw
+		bits.append("%s next" % Balance.JOBS[follow]["title"])
+	if job == "feed":
+		Run.cows_fed_day = Run.day
+		bits.append("milk tomorrow")
 	if bits.is_empty():
 		bits.append("done")
 	popup(spot_id, ", ".join(bits))
+	fill_hand()
 	for card in hand_box.get_children():
 		card.refresh()
 	if spot_id == "field":
@@ -442,10 +499,10 @@ func toggle_disguise() -> void:
 		kratt.mode = "normal"
 		if not current.is_empty():
 			begin_travel()
-		show_banner("The kratt climbs down from its post and gets back to work.")
+		show_banner("Back to work.")
 	else:
 		if not current.is_empty() and current["phase"] == "work" and Balance.SPOTS[current["spot"]]["far"]:
-			show_banner("The kratt is far away right now. Nobody can see it anyway.")
+			show_banner("The kratt is far away. Nobody can see it.")
 			return
 		disguised = true
 		kratt.visible = true
@@ -453,7 +510,7 @@ func toggle_disguise() -> void:
 		var trip := Balance.TRAVEL_SAME_MAP if kratt_map == "farm" else Balance.TRAVEL_OTHER_MAP
 		walk_to("farm", scarecrow_point.position, trip)
 		kratt_spot = ""
-		show_banner("The kratt stands in the field as a scarecrow. It can't work like this, so its fuse burns.")
+		show_banner("The kratt poses as a scarecrow. It can't work, so its fuse burns.")
 	update_ui()
 
 
@@ -476,6 +533,9 @@ func rampage() -> void:
 	Run.rampages += 1
 	var message := "RAMPAGE! The kratt ran out of work and went wild"
 	var target := rampage_target()
+	if target != "" and Run.has_charm("nail"):
+		message = "RAMPAGE! The iron nail held: nothing was smashed"
+		target = ""
 	if target != "":
 		smash_spot(target, true)
 		var kept: Array = []
@@ -485,15 +545,14 @@ func rampage() -> void:
 		orders = kept
 		if not current.is_empty() and current["spot"] == target:
 			current = {}
+		# its cards in the hand burn: gone for today, back in the deck tomorrow
 		var burned := 0
-		if not Run.has_charm("nail"):
-			for card in hand_box.get_children():
-				if Balance.JOBS[card.job]["spot"] == target:
-					Run.deck.erase(card.job)
-					hand_box.remove_child(card)
-					card.queue_free()
-					burned += 1
-			fill_hand()
+		for card in hand_box.get_children():
+			if Balance.JOBS[card.job]["spot"] == target:
+				hand_box.remove_child(card)
+				card.queue_free()
+				burned += 1
+		fill_hand()
 		var spot_name: String = Balance.SPOTS[target]["name"]
 		message = "RAMPAGE! The kratt smashed the %s" % spot_name.to_lower()
 		if burned > 0:
@@ -537,7 +596,7 @@ func rampage_target() -> String:
 
 
 func can_smash(spot_id: String) -> bool:
-	return not spots[spot_id].smashed and not Balance.SPOTS[spot_id]["far"]
+	return spots[spot_id].visible and not spots[spot_id].smashed and not Balance.SPOTS[spot_id]["far"]
 
 
 ## Smashes a work spot, all of its pictures, or mends it.
@@ -570,9 +629,9 @@ func update_visit(delta: float) -> void:
 		if elapsed >= visit_time - Balance.VISIT_WARNING:
 			visit_state = "coming"
 			if visit_number == 1:
-				show_banner("The pastor is coming up the road! Send the kratt somewhere far, or disguise it.")
+				show_banner("The pastor is coming! Send the kratt far away, or disguise it.")
 			else:
-				show_banner("The pastor is coming back for another look! Hide the kratt again.")
+				show_banner("The pastor is coming back! Hide the kratt again.")
 			visit_warning.emit(visit_number)
 	elif visit_state == "coming":
 		if elapsed >= visit_time:
@@ -707,13 +766,12 @@ func end_day() -> void:
 			forgotten = mini(Run.suspicion, Balance.SUSPICION_DECAY)
 			Run.suspicion -= forgotten
 			if forgotten > 0:
-				note = " (a quiet day: %d forgotten overnight)" % forgotten
+				note = " (%d forgotten overnight)" % forgotten
 		else:
-			note = " (the village is still talking about today)"
-	evening_text.text = "Jobs finished today: %d.  Coins earned: %d.  Bread baked: %d.\n\nRent paid: %d coins. You have %d coins and %d bread left.\nSuspicion %d of %d%s, rampages %d of %d." % [
-		day_jobs, day_coins, day_bread, rent, Run.coins, Run.bread,
-		Run.suspicion, Balance.SUSPICION_LIMIT, note,
-		Run.rampages, Balance.RAMPAGE_LIMIT]
+			note = " (the village is talking)"
+	evening_text.text = "Rent paid: %d coins.\nToday: %d jobs, +%d coins, +%d bread.\nYou have %d coins and %d bread.\nSuspicion %d/%d%s · rampages %d/%d" % [
+		rent, day_jobs, day_coins, day_bread, Run.coins, Run.bread,
+		Run.suspicion, Balance.SUSPICION_LIMIT, note, Run.rampages, Balance.RAMPAGE_LIMIT]
 	evening_button.text = "Go to the night market" if Run.day < Balance.DAYS else "Face the last night"
 	evening_panel.visible = true
 	banner.visible = false
@@ -800,6 +858,16 @@ func popup(spot_id: String, text: String) -> void:
 	tween.tween_property(label, "position:y", label.position.y - 36.0, 1.4)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 1.4)
 	tween.tween_callback(label.queue_free)
+
+
+## True while the kratt has rye to mow (doing it or waiting to).
+func _mowing() -> bool:
+	if not current.is_empty() and current["job"] == "mow":
+		return true
+	for order in orders:
+		if order["job"] == "mow":
+			return true
+	return false
 
 
 func update_ui() -> void:
@@ -897,6 +965,34 @@ func update_ui() -> void:
 		for part in spot_parts[id]:
 			part.set_info("\n".join(info))
 
-	# deck (endless: played cards are shuffled back in when the draw pile runs out)
-	deck_label.text = "Draw pile: %d\nPlayed today: %d\nDeck: %d cards, endless\nTime left: %d s" % [
-		draw_pile.size(), played.size(), Run.deck.size(), roundi(left)]
+	# the deck, and the cards that bring others
+	deck_label.text = "Draw pile %d · played %d" % [draw_pile.size(), played.size()]
+	var bakes := next_cards.count("bake")
+	var field_down: bool = spots["field"].smashed
+	var oven_down: bool = spots["oven"].smashed
+	if field_down and oven_down:
+		rye_text.text = "Field and oven smashed"
+	elif oven_down:
+		rye_text.text = "Oven smashed till tomorrow"
+	elif field_down and bakes == 0:
+		rye_text.text = "Field smashed till tomorrow"
+	elif bakes > 0:
+		rye_text.text = "Rye mown: Bake Bread next" if bakes == 1 else "Rye mown: Bake Bread ×%d" % bakes
+	elif _mowing():
+		rye_text.text = "Mowing: Bake Bread next"
+	else:
+		rye_text.text = "Mow Rye to get Bake Bread"
+	rye_text.add_theme_color_override("font_color", DECK_LIT if bakes > 0 and not oven_down else DECK_INK)
+	cow_row.visible = Run.cows
+	if Run.cows:
+		var fed_today := Run.cows_fed_day == Run.day
+		var pen_down: bool = spots["cow_pen"].smashed
+		if pen_down:
+			cow_text.text = "Pen smashed till tomorrow"
+		elif fed_today:
+			cow_text.text = "Fed: milk tomorrow"
+		elif Run.milk_today() and not played.has("milk"):
+			cow_text.text = "Milk them today"
+		else:
+			cow_text.text = "Feed today, milk tomorrow"
+		cow_text.add_theme_color_override("font_color", DECK_LIT if not pen_down and (fed_today or Run.milk_today()) else DECK_INK)

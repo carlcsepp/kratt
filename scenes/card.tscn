@@ -15,6 +15,7 @@
 [ext_resource type="Texture2D" uid="uid://blxy1wgsgb0oh" path="res://art/assets/rye_full.png" id="13_rye"]
 [ext_resource type="Texture2D" uid="uid://m388w5e8eka7" path="res://art/assets/forest.png" id="14_forest"]
 [ext_resource type="Texture2D" uid="uid://pej47cf4bece" path="res://art/assets/bucket.png" id="15_bucket"]
+[ext_resource type="Texture2D" uid="uid://b1066rbjrb1gx" path="res://art/folk/cow_pen_card.png" id="16_pen"]
 
 [node name="Card" type="Control"]
 custom_minimum_size = Vector2(150, 210)
@@ -27,6 +28,7 @@ mouse_default_cursor_shape = 2
 theme = ExtResource("2_folk")
 script = ExtResource("1_card")
 spot_art = {
+"cow_pen": ExtResource("16_pen"),
 "field": ExtResource("13_rye"),
 "forest": ExtResource("14_forest"),
 "hay_pile": ExtResource("10_hay"),

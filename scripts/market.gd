@@ -1,46 +1,52 @@
 extends Control
-## The night market between days: buy task cards and folk charms, and make the kratt forget
-## jobs it has learned (one level, or back to the base time), so they keep it busy longer.
-## Most charms last the rest of the run; one-use charms (Temporary) work once when bought.
-## The deck never runs out (played cards are shuffled back in), so the cards you buy
-## decide which jobs turn up in your hand.
-## On the first night a short tutorial points out the three sections.
+## The night market between days. The village market sells folk charms, which last the rest of the
+## run, a Testimony every night (it lowers suspicion once, when bought), and, every night until you
+## have them, the cows: they live in a pen on the farmstead and give milk the day after they are fed.
+## There are no task cards for sale: the deck stays the same all run (Balance.START_DECK).
+## You can also make the kratt forget a job it has learned, back to its first, slow time, so the
+## job keeps it busy longer. On the first night a short tutorial points out the sections.
 
 const Balance = preload("res://scripts/balance.gd")
 const TutorialOverlay = preload("res://scenes/tutorial_overlay.tscn")
+const INK := Color(0.2, 0.13, 0.08)
+const FADED := Color(0.38, 0.27, 0.18)
+const WARE_WIDTH := 236         # four wares fit side by side: two charms, the Testimony and the cows
+
+## The wares' pictures (art/folk/items/), by charm id, and "cows".
+@export var pictures := {}
 
 @onready var title_label: Label = $TopBar/Title
 @onready var bread_label: Label = $TopBar/Stats/Bread
 @onready var suspicion_label: Label = $TopBar/Stats/Suspicion
 @onready var rampage_label: Label = $TopBar/Stats/Rampages
 @onready var coins_label: Label = $TopBar/CoinsPlate/Row/Coins
-@onready var offers_box: VBoxContainer = $CardsPanel/Offers
-@onready var charms_box: VBoxContainer = $CharmsPanel/Charms
-@onready var owned_label: Label = $CharmsPanel/OwnedCharms
+@onready var wares_box: HBoxContainer = $VillagePanel/Wares
+@onready var owned_box: HBoxContainer = $VillagePanel/Owned
 @onready var deck_info: Label = $ForgetPanel/DeckBadge/Info
 @onready var deck_box: GridContainer = $ForgetPanel/Deck
 @onready var message_label: Label = $ForgetPanel/Message
 @onready var start_button: Button = $StartButton
 
-var offers: Array = []          # [{"job": String, "sold": bool}]
 var charm_offers: Array = []    # [{"id": String, "sold": bool}]
+var cows_sold := false          # the cows were bought tonight
 var tutorial: CanvasLayer = null
 
 
 func _ready() -> void:
 	if Run.deck.is_empty():
 		Run.new_run()
-	var jobs: Array = Balance.JOBS.keys()
-	for i in Balance.MARKET_OFFERS:
-		offers.append({"job": jobs[Run.rng.randi_range(0, jobs.size() - 1)], "sold": false})
+	# two lasting charms you don't have yet, picked at random, and the one-use ones every night
 	var free: Array = []
 	for id in Balance.CHARMS:
-		if not Run.has_charm(id):
+		if not Run.has_charm(id) and not Balance.CHARMS[id].get("one_use", false):
 			free.append(id)
 	for i in mini(Balance.CHARM_OFFERS, free.size()):
 		var j := Run.rng.randi_range(0, free.size() - 1)
 		charm_offers.append({"id": free[j], "sold": false})
 		free.remove_at(j)
+	for id in Balance.CHARMS:
+		if Balance.CHARMS[id].get("one_use", false):
+			charm_offers.append({"id": id, "sold": false})
 	start_button.text = "Start day %d" % (Run.day + 1)
 	start_button.pressed.connect(_on_start)
 	rebuild()
@@ -55,10 +61,8 @@ func start_tutorial() -> CanvasLayer:
 	tutorial.skip_pressed.connect(Run.set_tutorials_on.bind(false))
 	tutorial.tour_finished.connect(_on_tutorial_finished)
 	tutorial.start_tour([
-		{"targets": [$CardsPanel],
-			"text": "Cards you buy go into your deck. Long jobs keep the kratt busy; others pay better."},
-		{"targets": [$CharmsPanel],
-			"text": "Charms help you for the rest of the run."},
+		{"targets": [$VillagePanel],
+			"text": "Charms help you for the rest of the run, and a Testimony lowers suspicion. Cows give milk worth %d coins the day after you feed them." % Balance.JOBS["milk"]["coins"]},
 		{"targets": [$ForgetPanel],
 			"text": "Make the kratt forget a job and it gets slow at it again. Slow jobs keep it busy longer."},
 		{"targets": [[$TopBar/Stats, $TopBar/CoinsPlate], start_button], "next": "Got it",
@@ -78,148 +82,125 @@ func next_rent() -> int:
 	return Balance.RENT[clampi(Run.day, 0, Balance.RENT.size() - 1)]
 
 
+## Jobs the kratt can get: the deck's, the bread mown rye brings, and the cows' once you have them.
+func known_jobs() -> Array:
+	var jobs: Array = []
+	for job in Balance.JOBS:
+		var from_deck := Run.deck.has(job)
+		var brought := Balance.NEXT_CARD.values().has(job)
+		var cows: bool = Run.cows and Balance.JOBS[job]["spot"] == "cow_pen"
+		if from_deck or brought or cows:
+			jobs.append(job)
+	return jobs
+
+
 func rebuild() -> void:
-	title_label.text = "Night market after day %d" % Run.day
+	title_label.text = "The night market"
 	# icons stand in for the words; the coins count up to tomorrow's rent
 	bread_label.text = "%d" % Run.bread
 	suspicion_label.text = "%d/%d" % [Run.suspicion, Balance.SUSPICION_LIMIT]
 	rampage_label.text = "%d/%d" % [Run.rampages, Balance.RAMPAGE_LIMIT]
 	coins_label.text = "%d/%d" % [Run.coins, next_rent()]
-	for box in [offers_box, charms_box, deck_box]:
+	for box in [wares_box, owned_box, deck_box]:
 		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
 
-	for i in offers.size():
-		var job: String = offers[i]["job"]
-		var data: Dictionary = Balance.JOBS[job]
-		var button := _offer_row(data["title"], "%s, %.1f s, %s" % [
-			Balance.place_text(data["spot"]), Run.job_time(job), Balance.reward_text(job)],
-			("%d coin" if data["price"] == 1 else "%d coins") % data["price"])
-		if offers[i]["sold"]:
-			button.text = "Bought"
-			button.disabled = true
-		else:
-			button.text = "Buy"
-			button.disabled = Run.coins < data["price"]
-			button.pressed.connect(buy_card.bind(i))
-
+	# the village market: tonight's charms, the Testimony, and the cows until you have them
 	for i in charm_offers.size():
 		var id: String = charm_offers[i]["id"]
-		var button := _charm_row(Balance.CHARMS[id]["name"], Balance.CHARMS[id]["text"])
-		if charm_offers[i]["sold"]:
-			button.text = "Bought"
-			button.disabled = true
-		else:
-			button.text = "Buy %d" % Balance.CHARM_PRICE
-			button.disabled = Run.coins < Balance.CHARM_PRICE or (id == "temporary" and Run.suspicion == 0)
+		var charm: Dictionary = Balance.CHARMS[id]
+		var sold: bool = charm_offers[i]["sold"]
+		var button := _ware(id, charm["name"], charm["text"], Balance.CHARM_PRICE, sold)
+		if not sold:
+			button.disabled = Run.coins < Balance.CHARM_PRICE or (id == "testimony" and Run.suspicion == 0)
 			button.pressed.connect(buy_charm.bind(i))
-	var names := PackedStringArray()
+	if not Run.cows or cows_sold:
+		var button := _ware("cows", "Two cows",
+			"A pen on the farmstead. Feed them, and the next day they give milk: %d coins." % Balance.JOBS["milk"]["coins"],
+			Balance.COW_PRICE, cows_sold)
+		if not cows_sold:
+			button.disabled = Run.coins < Balance.COW_PRICE
+			button.pressed.connect(buy_cows)
+	owned_box.add_child(_label("Your charms:" if not Run.charms.is_empty() else "Your charms: none yet", 15, INK))
 	for id in Run.charms:
-		names.append(Balance.CHARMS[id]["name"])
-	owned_label.text = "Your charms: " + ("none yet" if names.is_empty() else ", ".join(names))
+		var picture := _picture(id, 34)
+		picture.tooltip_text = "%s: %s" % [Balance.CHARMS[id]["name"], Balance.CHARMS[id]["text"]]
+		picture.mouse_filter = Control.MOUSE_FILTER_STOP
+		owned_box.add_child(picture)
 
+	# making the kratt forget a job
 	var counts := {}
 	for job in Run.deck:
 		counts[job] = counts.get(job, 0) + 1
-	for job in Balance.JOBS:
-		if not counts.has(job):
-			continue
+	for job in known_jobs():
 		var level: int = Run.skill.get(job, 0)
-		var text := "%s x%d   skill %d, %.1f s" % [Balance.JOBS[job]["title"], counts[job], level, Run.job_time(job)]
-		var buttons := _forget_row(text)
-		buttons[0].text = "-1 level (%d)" % Balance.FORGET_LEVEL_PRICE
-		buttons[0].tooltip_text = "The kratt forgets one level of %s, so it takes a little longer again." % Balance.JOBS[job]["title"]
-		buttons[0].disabled = level == 0 or Run.coins < Balance.FORGET_LEVEL_PRICE
-		buttons[0].pressed.connect(forget_job.bind(job, false))
-		buttons[1].text = "Reset (%d)" % Balance.FORGET_ALL_PRICE
-		buttons[1].tooltip_text = "The kratt forgets %s completely: back to the base time (%.0f s)." % [Balance.JOBS[job]["title"], Balance.JOBS[job]["time"]]
-		buttons[1].disabled = level == 0 or Run.coins < Balance.FORGET_ALL_PRICE
-		buttons[1].pressed.connect(forget_job.bind(job, true))
-	deck_info.text = "Your deck: %d cards, endless" % Run.deck.size()
+		var title: String = Balance.JOBS[job]["title"]
+		var text := "%s x%d   skill %d, %.1f s" % [title, counts[job], level, Run.job_time(job)] if counts.has(job) \
+			else "%s   skill %d, %.1f s" % [title, level, Run.job_time(job)]
+		var button := _forget_row(text)
+		button.text = "Reset (%d)" % Balance.FORGET_PRICE
+		button.tooltip_text = "The kratt forgets %s completely: back to %.0f s." % [title, Balance.JOBS[job]["time"]]
+		button.disabled = level == 0 or Run.coins < Balance.FORGET_PRICE
+		button.pressed.connect(forget_job.bind(job))
+	deck_info.text = "Your deck: %d cards" % Run.deck.size()
 
 
-## A task card for sale: its name and details, a price tag and a Buy button (returned).
-func _offer_row(title: String, details: String, price: String) -> Button:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
-	var text := VBoxContainer.new()
-	text.custom_minimum_size = Vector2(228, 50)
-	text.add_theme_constant_override("separation", -2)
-	text.add_child(_label(title, 19))
-	var small := _label(details, 13, Color(0.38, 0.27, 0.18))
+## A ware in the village market: its picture, name, what it does, and a Buy button (returned).
+func _ware(id: String, ware_name: String, text: String, price: int, sold: bool) -> Button:
+	var tile := VBoxContainer.new()
+	tile.custom_minimum_size = Vector2(WARE_WIDTH, 0)
+	tile.add_theme_constant_override("separation", 2)
+	var picture := _picture(id, 100)
+	if sold:
+		picture.modulate = Color(1, 1, 1, 0.35)
+	tile.add_child(picture)
+	var title := _label(ware_name, 19, INK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tile.add_child(title)
+	var small := _label(text, 14, FADED)
+	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	small.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	small.custom_minimum_size = Vector2(228, 0)
-	text.add_child(small)
-	row.add_child(text)
-	row.add_child(_gap(12))
-	var tag := Panel.new()
-	tag.custom_minimum_size = Vector2(103, 41)
-	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var tag_style := StyleBoxFlat.new()
-	tag_style.bg_color = Color(0.816, 0.694, 0.51)
-	tag_style.border_color = Color(0.5, 0.37, 0.22)
-	tag_style.set_border_width_all(1)
-	tag.add_theme_stylebox_override("panel", tag_style)
-	var price_label := _label(price, 17)
-	price_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	price_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tag.add_child(price_label)
-	row.add_child(tag)
-	row.add_child(_gap(62))
+	small.custom_minimum_size = Vector2(WARE_WIDTH, 40)
+	tile.add_child(small)
 	var button := Button.new()
 	button.theme_type_variation = &"WoodButton"
-	button.custom_minimum_size = Vector2(102, 41)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.custom_minimum_size = Vector2(150, 42)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_size_override("font_size", 17)
-	row.add_child(button)
-	offers_box.add_child(row)
+	button.text = "Bought" if sold else "Buy · %d coins" % price
+	button.disabled = sold
+	tile.add_child(button)
+	wares_box.add_child(tile)
 	return button
 
 
-## A charm for sale: its name and what it does, and a Buy button (returned).
-func _charm_row(charm_name: String, text: String) -> Button:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var words := VBoxContainer.new()
-	words.custom_minimum_size = Vector2(320, 52)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", -2)
-	words.add_child(_label(charm_name, 19))
-	var small := _label(text, 14, Color(0.38, 0.27, 0.18))
-	small.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	small.custom_minimum_size = Vector2(320, 0)
-	words.add_child(small)
-	row.add_child(words)
-	var button := Button.new()
-	button.theme_type_variation = &"WoodButton"
-	button.custom_minimum_size = Vector2(88, 48)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 16)
-	row.add_child(button)
-	charms_box.add_child(row)
-	return button
+func _picture(id: String, height: int) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = pictures.get(id)
+	picture.custom_minimum_size = Vector2(height, height)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
 
 
-## A job in the deck with its "-1 level" and "Reset" buttons (returned).
-func _forget_row(text: String) -> Array[Button]:
+## A job the kratt has learned, with its Reset button (returned).
+func _forget_row(text: String) -> Button:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(491, 28)
+	row.custom_minimum_size = Vector2(491, 26)
 	row.add_theme_constant_override("separation", 6)
 	var label := _label(text, 15, Color(0.88, 0.8, 0.66))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.clip_text = true
 	row.add_child(label)
-	var buttons: Array[Button] = []
-	for i in 2:
-		var button := Button.new()
-		button.theme_type_variation = &"WoodButtonSmall"
-		button.custom_minimum_size = Vector2(86 if i == 0 else 78, 28)
-		row.add_child(button)
-		buttons.append(button)
+	var button := Button.new()
+	button.theme_type_variation = &"WoodButtonSmall"
+	button.custom_minimum_size = Vector2(86, 26)
+	row.add_child(button)
 	deck_box.add_child(row)
-	return buttons
+	return button
 
 
 func _label(text: String, font_size: int, color := Color(-1, 0, 0)) -> Label:
@@ -231,57 +212,42 @@ func _label(text: String, font_size: int, color := Color(-1, 0, 0)) -> Label:
 	return label
 
 
-func _gap(width: int) -> Control:
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(width, 0)
-	return gap
-
-
-func buy_card(index: int) -> void:
-	var job: String = offers[index]["job"]
-	var price: int = Balance.JOBS[job]["price"]
-	if offers[index]["sold"] or Run.coins < price:
-		return
-	Run.coins -= price
-	Run.deck.append(job)
-	offers[index]["sold"] = true
-	message_label.text = "%s is now in your deck." % Balance.JOBS[job]["title"]
-	rebuild()
-
-
 func buy_charm(index: int) -> void:
 	var id: String = charm_offers[index]["id"]
 	if charm_offers[index]["sold"] or Run.coins < Balance.CHARM_PRICE:
 		return
-	if id == "temporary" and Run.suspicion == 0:
+	if id == "testimony" and Run.suspicion == 0:
 		return
 	Run.coins -= Balance.CHARM_PRICE
 	charm_offers[index]["sold"] = true
-	if Balance.CHARMS[id].get("one_use", false):
+	if id == "testimony":
 		var before := Run.suspicion
-		Run.suspicion = maxi(0, Run.suspicion - Balance.TEMPORARY_SUSPICION)
-		message_label.text = "You burn the Temporary charm at the crossroads. The village forgets a little (suspicion -%d)." % (before - Run.suspicion)
+		Run.suspicion = maxi(0, Run.suspicion - Balance.TESTIMONY_SUSPICION)
+		message_label.text = "A neighbour swears the kratt is only a scarecrow (suspicion -%d)." % (before - Run.suspicion)
 	else:
 		Run.charms.append(id)
 		message_label.text = "You hang the %s over the barn door." % Balance.CHARMS[id]["name"]
 	rebuild()
 
 
-## Makes the kratt forget a job it has learned: one level, or all of it (back to the base time).
-func forget_job(job: String, all: bool) -> void:
-	var level: int = Run.skill.get(job, 0)
-	var price: int = Balance.FORGET_ALL_PRICE if all else Balance.FORGET_LEVEL_PRICE
-	if level == 0 or Run.coins < price:
+## The cows: from tomorrow they are in their pen on the farmstead.
+func buy_cows() -> void:
+	if Run.cows or Run.coins < Balance.COW_PRICE:
 		return
-	var before := Run.job_time(job)
-	Run.coins -= price
-	Run.skill[job] = 0 if all else level - 1
-	var title: String = Balance.JOBS[job]["title"]
-	if all:
-		message_label.text = "The kratt forgets %s completely. It takes %.1f s again." % [title, Run.job_time(job)]
-	else:
-		message_label.text = "The kratt forgets a little of %s: skill %d, %.1f s instead of %.1f s." % [
-			title, Run.skill[job], Run.job_time(job), before]
+	Run.coins -= Balance.COW_PRICE
+	Run.cows = true
+	cows_sold = true
+	message_label.text = "The cows will be in their pen on the farmstead tomorrow."
+	rebuild()
+
+
+## Makes the kratt forget a job completely: back to its base time.
+func forget_job(job: String) -> void:
+	if Run.skill.get(job, 0) == 0 or Run.coins < Balance.FORGET_PRICE:
+		return
+	Run.coins -= Balance.FORGET_PRICE
+	Run.skill[job] = 0
+	message_label.text = "The kratt forgets %s. It takes %.1f s again." % [Balance.JOBS[job]["title"], Run.job_time(job)]
 	rebuild()
 
 

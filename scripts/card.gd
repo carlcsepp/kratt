@@ -32,6 +32,7 @@ const KIND_COLORS := {
 @export var eye_icon: Texture2D
 
 var job := ""
+var extra := false   # not from the deck (the cows' cards, the bread mown rye brings): used up when played
 var lifted := 0.0:                          # 0..1: the card under the mouse glows
 	set(value):
 		if not is_equal_approx(value, lifted):
