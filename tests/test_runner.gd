@@ -231,27 +231,57 @@ func test_hand() -> void:
 	await done(day)
 
 
+## The hand's card for the job that came from the bread's steps (not from the deck), or null.
+func extra_card(day: Node, job: String):
+	for card in day.hand_box.cards():
+		if card.job == job and card.extra:
+			return card
+	return null
+
+
 func test_deck_logic() -> void:
-	print("cards that bring others, and the cows")
-	check(not Balance.START_DECK.has("bake"), "Bake Bread isn't in the deck")
+	print("the bread's steps, and the cows")
+	check(not Balance.START_DECK.has("bake") and Balance.BREAD_CHAIN == ["mow", "thresh", "bake"],
+		"bread is mown, threshed and baked: Bake Bread isn't in the deck")
+	# never two Mow Rye in the hand
+	var most := 0
+	for seed_value in range(40, 70):
+		var d := new_day(seed_value)
+		var mows := 0
+		for card in d.hand_box.cards():
+			mows += 1 if card.job == "mow" else 0
+		most = maxi(most, mows)
+		await done(d)
+	check(most == 1, "a morning hand never has more than one Mow Rye")
 	var day := new_day(31)
 	check(not day.spots["cow_pen"].visible and not day.cow_row.visible and not day.can_smash("cow_pen"),
 		"without cows there is no pen, and a rampage can't smash one")
+	check(day.rye_step == 0 and day.rye_text.text == "Mow Rye to make bread", "the bread starts with Mow Rye")
 	var mow = card_for(day, "mow")
 	day.play_card(mow, day.spots["field"])
-	check(day.rye_text.text.begins_with("Mowing"), "while the rye is waiting to be mown, the Deck panel says bread comes next")
+	check(day.rye_text.text.begins_with("Mowing") and not day.can_draw("mow"),
+		"while the rye is being mown no other Mow Rye comes into the hand")
 	run_for(day, Balance.TRAVEL_OTHER_MAP + Balance.JOBS["mow"]["time"] + 0.5)
-	check(day.next_cards == ["bake"] and day.rye_text.text.begins_with("Rye mown"),
-		"once the rye is mown, Bake Bread is the next card")
-	day.play_card(day.hand_box.cards()[0], day.spots[Balance.JOBS[day.hand_box.cards()[0].job]["spot"]])
-	var bake = null
-	for card in day.hand_box.cards():
-		if card.job == "bake":
-			bake = card
-	check(bake != null and bake.extra and day.next_cards.is_empty(), "and it comes with the next card drawn")
+	var thresh = extra_card(day, "thresh")
+	check(day.rye_step == 1 and thresh != null and day.hand_box.cards().size() == Balance.HAND_SIZE + 1
+		and day.rye_text.text.begins_with("Rye mown") and not day.can_draw("mow"),
+		"once it's mown, a Thresh Rye card comes into the hand at once, even a full one, and still no Mow Rye")
+	day.play_card(thresh, day.spots["threshing_floor"])
+	run_for(day, Balance.TRAVEL_OTHER_MAP + Run.job_time("thresh") + 0.5)
+	var bake = extra_card(day, "bake")
+	check(day.rye_step == 2 and bake != null and day.rye_text.text.begins_with("Threshed")
+		and not day.can_draw("mow"), "once it's threshed, a Bake Bread card")
 	var discards: int = day.discard.size()
+	var bread: int = Run.bread
 	day.play_card(bake, day.spots["oven"])
-	check(day.discard.size() == discards, "it is used up once played: it doesn't go back into the deck")
+	check(bake != null and day.discard.size() == discards, "the steps' cards are used up once played: they don't go back into the deck")
+	run_for(day, Balance.TRAVEL_SAME_MAP + Run.job_time("bake") + 0.5)
+	check(Run.bread == bread + Balance.JOBS["bake"]["bread"] and day.rye_step == 0 and day.can_draw("mow"),
+		"the bread is baked, and Mow Rye can come again")
+	# a Thresh Rye with no mown rye waiting is just a chore
+	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
+	run_for(day, Balance.TRAVEL_OTHER_MAP + Run.job_time("thresh") + 0.5)
+	check(day.rye_step == 0 and not day.next_cards.has("bake"), "threshing with no mown rye brings no bread")
 	await done(day)
 
 	# the cows: a Feed the Cows card every morning, one Milk the Cows card the day after they were fed
@@ -611,8 +641,8 @@ func test_market() -> void:
 	var offered: Array = []
 	for offer in market.charm_offers:
 		offered.append(offer["id"])
-	check(offered.size() == Balance.CHARM_OFFERS + 1 and offered.count("testimony") == 1 and offered[-1] == "testimony",
-		"%d charms and a Testimony, every night" % Balance.CHARM_OFFERS)
+	check(offered.size() == Balance.CHARM_OFFERS and not offered.has("testimony"),
+		"%d charms a night, and no Testimony on the first night" % Balance.CHARM_OFFERS)
 	var coins: int = Run.coins
 	market.buy_cows()
 	check(Run.cows and Run.coins == coins - Balance.COW_PRICE, "the cows can be bought")
@@ -628,19 +658,33 @@ func test_market() -> void:
 	check(Run.skill["straws"] == 0 and Run.coins == coins, "a job it hasn't learned can't be forgotten")
 	var jobs: Array = market.known_jobs()
 	check(jobs.has("bake") and jobs.has("milk") and jobs.has("feed"),
-		"it can forget the bread mown rye brings, and the cows' jobs once you have them")
+		"it can forget the bread's steps, and the cows' jobs once you have them")
 	Run.coins = 30
 	if market.charm_offers.size() > 0:
 		var id: String = market.charm_offers[0]["id"]
 		market.buy_charm(0)
 		check(Run.has_charm(id), "a charm can be bought")
-	# the Testimony lowers suspicion by 1 and isn't kept
+	await done(market)
+	# from the third night the Testimony is there too: it lowers suspicion by 2 and isn't kept
+	for night in [2, Balance.TESTIMONY_FROM_NIGHT, Balance.DAYS - 1]:
+		Run.day = night
+		market = load("res://scenes/market.tscn").instantiate()
+		add_child(market)
+		await get_tree().process_frame
+		offered = []
+		for offer in market.charm_offers:
+			offered.append(offer["id"])
+		var expected: bool = night >= 3
+		check(offered.has("testimony") == expected and (not expected or offered[-1] == "testimony"),
+			"night %d: %s" % [night, "a Testimony is on sale" if expected else "no Testimony yet"])
+		if night < Balance.DAYS - 1:
+			await done(market)
 	Run.coins = 30
 	Run.suspicion = 3
-	market.charm_offers = [{"id": "testimony", "sold": false}]
-	market.buy_charm(0)
-	check(Run.suspicion == 2 and Balance.TESTIMONY_SUSPICION == 1 and not Run.has_charm("testimony")
-		and Run.coins == 30 - Balance.CHARM_PRICE, "a Testimony lowers suspicion by 1 and is used up")
+	var index: int = market.charm_offers.size() - 1
+	market.buy_charm(index)
+	check(Run.suspicion == 1 and Balance.TESTIMONY_SUSPICION == 2 and not Run.has_charm("testimony")
+		and Run.coins == 30 - Balance.CHARM_PRICE, "a Testimony lowers suspicion by 2 and is used up")
 	Run.suspicion = 0
 	market.charm_offers = [{"id": "testimony", "sold": false}]
 	market.buy_charm(0)

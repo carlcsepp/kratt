@@ -6,9 +6,11 @@ extends Control
 ## rampage: it smashes a work spot, and that spot's cards burn. A smashed spot stays dark until the
 ## next day, and until then its cards don't come into the hand; the whole deck is back every morning.
 ## The deck never runs out: played cards are shuffled back in when the draw pile is empty.
-## Some cards bring others: when the kratt has mown the rye, Bake Bread is the next card you draw
-## (Balance.NEXT_CARD). With the cows, every morning's hand has a Feed the Cows card, and the day
-## after they were fed it has one Milk the Cows card too. The Deck panel shows how these go.
+## Bread is made in steps (Balance.BREAD_CHAIN): when the kratt has mown the rye, a Thresh Rye card
+## comes into the hand at once, and when it has threshed it, a Bake Bread card. No new Mow Rye comes
+## into the hand until that bread is baked, so there is never more than one. With the cows, every
+## morning's hand has a Feed the Cows card, and the day after they were fed it has one Milk the Cows
+## card too. The Deck panel shows how these go.
 ## Keep the kratt out of the pastor's sight while he visits, and pay the rent in the evening.
 ## Day 1 opens with the kratt being made (scenes/forging.tscn); every other day opens with the
 ## dawn (scenes/dawn.tscn): the sun comes up and "Day 2" shows.
@@ -35,7 +37,11 @@ signal pastor_arrived
 const ORANGE := Color(0.91, 0.35, 0.05)
 const FUSE_CALM := Color(0.2, 0.13, 0.07)  # the fuse while it isn't burning: ink (it burns ORANGE)
 const DECK_INK := Color(0.2, 0.13, 0.07)   # the Deck panel's lines...
-const DECK_LIT := Color(0.62, 0.24, 0.07)  # ...and when one of them is ready (bread to bake, milk)
+const DECK_LIT := Color(0.62, 0.24, 0.07)  # ...and when one of them is ready (the bread's next step, milk)
+## The Deck panel's line about the bread, for each step: waiting for it, doing it, its spot smashed.
+const STEP_NEXT := ["Mow Rye to make bread", "Rye mown: thresh it next", "Threshed: Bake Bread next"]
+const STEP_DOING := ["Mowing: Thresh Rye next", "Threshing: Bake Bread next", "Baking the bread"]
+const STEP_SMASHED := ["Field smashed till tomorrow", "Threshing floor smashed", "Oven smashed till tomorrow"]
 
 @onready var barn_map: Control = $Maps/BarnMap
 @onready var farm_map: Control = $Maps/FarmMap
@@ -63,6 +69,7 @@ const DECK_LIT := Color(0.62, 0.24, 0.07)  # ...and when one of them is ready (b
 @onready var hand_box: Control = $Bottom/Hand       # the fanned hand of cards (scripts/hand.gd)
 @onready var deck_label: Label = $Bottom/DeckPanel/DeckLabel
 @onready var rye_text: Label = $Bottom/DeckPanel/Rye/Text
+@onready var rye_icons: Array[TextureRect] = [$Bottom/DeckPanel/Rye/From, $Bottom/DeckPanel/Rye/Mid, $Bottom/DeckPanel/Rye/To]
 @onready var cow_row: Control = $Bottom/DeckPanel/Cows
 @onready var cow_text: Label = $Bottom/DeckPanel/Cows/Text
 @onready var dialogue: Control = $Dialogue
@@ -79,7 +86,8 @@ var spot_parts := {}             # spot id -> all of its nodes (the rye field is
 var draw_pile: Array[String] = []
 var discard: Array[String] = []  # played cards, shuffled back into the draw pile when it runs out
 var next_cards: Array[String] = []  # drawn before the draw pile: the cows' cards in the morning, and
-									# Bake Bread once the rye is mown. They don't go back into the deck.
+									# the bread's next step if its spot is smashed. Used up when played.
+var rye_step := 0                # the bread's next step: an index into Balance.BREAD_CHAIN (0: mow)
 var played: Array[String] = []
 var orders: Array = []           # waiting orders: {"job", "spot"}
 var current := {}                # order being done: {"job", "spot", "phase", "t", "travel", "work_t", "dur"}
@@ -196,6 +204,7 @@ func start_day() -> void:
 	discard.clear()
 	played.clear()
 	next_cards.clear()
+	rye_step = 0                         # unbaked bread doesn't keep overnight
 	if Run.cows:
 		next_cards.append("feed")        # they want feeding every morning...
 		if Run.milk_today():
@@ -261,6 +270,19 @@ func draw_card() -> void:
 		job = _draw_playable()
 		if job == "":
 			return
+	_add_card(job, extra)
+
+
+## Puts a card that isn't from the deck (the bread's next step) straight into the hand, even a full
+## one. If its work spot is smashed it waits in next_cards instead.
+func give_card(job: String) -> void:
+	if spot_smashed(job):
+		next_cards.append(job)
+	else:
+		_add_card(job, true)
+
+
+func _add_card(job: String, extra: bool) -> void:
 	var card = CardScene.instantiate()
 	card.setup(job)
 	card.extra = extra
@@ -278,17 +300,31 @@ func _next_extra() -> String:
 	return ""
 
 
-## The next card from the draw pile that can be played today ("" if none). A card whose work spot
-## is smashed is left out for the rest of the day: it's back with the whole deck tomorrow.
+## The next card from the draw pile that may come into the hand now ("" if none). The ones that
+## can't (see can_draw) stay where they are in the pile for later.
 func _draw_playable() -> String:
 	for attempt in 2:
-		if draw_pile.is_empty():
-			refill_draw_pile()
-		while not draw_pile.is_empty():
-			var job: String = draw_pile.pop_back()
-			if not spot_smashed(job):
+		for i in range(draw_pile.size() - 1, -1, -1):
+			if can_draw(draw_pile[i]):
+				var job: String = draw_pile[i]
+				draw_pile.remove_at(i)
 				return job
+		refill_draw_pile()
 	return ""
+
+
+## True if a card for the job may come into the hand now: not while its work spot is smashed, and
+## Mow Rye only while no bread is under way and no other Mow Rye is in the hand or the queue.
+func can_draw(job: String) -> bool:
+	if spot_smashed(job):
+		return false
+	if job == Balance.BREAD_CHAIN[0]:
+		if rye_step != 0 or _doing(job):
+			return false
+		for card in hand_box.get_children():
+			if card.job == job and not card.is_queued_for_deletion():
+				return false
+	return true
 
 
 ## True if the job's work spot is smashed (until tomorrow).
@@ -296,17 +332,18 @@ func spot_smashed(job: String) -> bool:
 	return spots[Balance.JOBS[job]["spot"]].smashed
 
 
-## The deck is endless: an empty draw pile is refilled by shuffling the played cards back in
-## (or, if every card is in the hand or the queue, a fresh copy of the whole deck).
+## The deck is endless: the played cards are shuffled and put on top of the draw pile (or, if every
+## card is in the hand or the queue, a fresh copy of the whole deck).
 func refill_draw_pile() -> void:
-	draw_pile = Run.shuffled(discard)
+	var refill := Run.shuffled(discard)
 	discard.clear()
-	if draw_pile.is_empty():
-		draw_pile = Run.shuffled_deck()
-	if draw_pile.is_empty():
-		var starter: Array[String] = []
-		starter.assign(Balance.START_DECK)
-		draw_pile = Run.shuffled(starter)
+	if refill.is_empty() and draw_pile.is_empty():
+		refill = Run.shuffled_deck()
+		if refill.is_empty():
+			var starter: Array[String] = []
+			starter.assign(Balance.START_DECK)
+			refill = Run.shuffled(starter)
+	draw_pile.append_array(refill)      # cards are drawn from the end
 
 
 ## Tops the hand back up to HAND_SIZE cards.
@@ -457,10 +494,13 @@ func finish_order() -> void:
 		bits.append("+%d coins" % coins)
 	if bread > 0:
 		bits.append("+%d bread" % bread)
-	var follow: String = Balance.NEXT_CARD.get(job, "")
-	if follow != "":
-		next_cards.append(follow)         # mown rye: Bake Bread is the next card you draw
-		bits.append("%s next" % Balance.JOBS[follow]["title"])
+	# the bread's steps: each one done brings the next one's card at once (the baked loaf starts over)
+	if job == Balance.BREAD_CHAIN[rye_step]:
+		rye_step = (rye_step + 1) % Balance.BREAD_CHAIN.size()
+		if rye_step > 0:
+			var follow: String = Balance.BREAD_CHAIN[rye_step]
+			give_card(follow)
+			bits.append("%s next" % Balance.JOBS[follow]["title"])
 	if job == "feed":
 		Run.cows_fed_day = Run.day
 		bits.append("milk tomorrow")
@@ -860,12 +900,12 @@ func popup(spot_id: String, text: String) -> void:
 	tween.tween_callback(label.queue_free)
 
 
-## True while the kratt has rye to mow (doing it or waiting to).
-func _mowing() -> bool:
-	if not current.is_empty() and current["job"] == "mow":
+## True while the kratt has the job to do (doing it or waiting to).
+func _doing(job: String) -> bool:
+	if not current.is_empty() and current["job"] == job:
 		return true
 	for order in orders:
-		if order["job"] == "mow":
+		if order["job"] == job:
 			return true
 	return false
 
@@ -965,24 +1005,21 @@ func update_ui() -> void:
 		for part in spot_parts[id]:
 			part.set_info("\n".join(info))
 
-	# the deck, and the cards that bring others
+	# the deck, the bread's steps and the cows
 	deck_label.text = "Draw pile %d · played %d" % [draw_pile.size(), played.size()]
-	var bakes := next_cards.count("bake")
-	var field_down: bool = spots["field"].smashed
-	var oven_down: bool = spots["oven"].smashed
-	if field_down and oven_down:
-		rye_text.text = "Field and oven smashed"
-	elif oven_down:
-		rye_text.text = "Oven smashed till tomorrow"
-	elif field_down and bakes == 0:
-		rye_text.text = "Field smashed till tomorrow"
-	elif bakes > 0:
-		rye_text.text = "Rye mown: Bake Bread next" if bakes == 1 else "Rye mown: Bake Bread ×%d" % bakes
-	elif _mowing():
-		rye_text.text = "Mowing: Bake Bread next"
+	# the bread's steps: the next one is lit once the rye is mown
+	var step_job: String = Balance.BREAD_CHAIN[rye_step]
+	var step_down := spot_smashed(step_job)
+	if step_down:
+		rye_text.text = STEP_SMASHED[rye_step]
+	elif _doing(step_job):
+		rye_text.text = STEP_DOING[rye_step]
 	else:
-		rye_text.text = "Mow Rye to get Bake Bread"
-	rye_text.add_theme_color_override("font_color", DECK_LIT if bakes > 0 and not oven_down else DECK_INK)
+		rye_text.text = STEP_NEXT[rye_step]
+	var lit := rye_step > 0 and not step_down
+	rye_text.add_theme_color_override("font_color", DECK_LIT if lit else DECK_INK)
+	for i in rye_icons.size():
+		rye_icons[i].self_modulate = DECK_LIT if lit and i == rye_step else DECK_INK
 	cow_row.visible = Run.cows
 	if Run.cows:
 		var fed_today := Run.cows_fed_day == Run.day

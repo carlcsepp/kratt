@@ -1,7 +1,8 @@
 extends Control
 ## The night market between days. The village market sells folk charms, which last the rest of the
-## run, a Testimony every night (it lowers suspicion once, when bought), and, every night until you
-## have them, the cows: they live in a pen on the farmstead and give milk the day after they are fed.
+## run, from the third night a Testimony (it lowers suspicion once, when bought), and, every night
+## until you have them, the cows: they live in a pen on the farmstead and give milk the day after
+## they are fed.
 ## There are no task cards for sale: the deck stays the same all run (Balance.START_DECK).
 ## You can also make the kratt forget a job it has learned, back to its first, slow time, so the
 ## job keeps it busy longer. On the first night a short tutorial points out the sections.
@@ -35,7 +36,7 @@ var tutorial: CanvasLayer = null
 func _ready() -> void:
 	if Run.deck.is_empty():
 		Run.new_run()
-	# two lasting charms you don't have yet, picked at random, and the one-use ones every night
+	# two lasting charms you don't have yet, picked at random, and from the third night the Testimony
 	var free: Array = []
 	for id in Balance.CHARMS:
 		if not Run.has_charm(id) and not Balance.CHARMS[id].get("one_use", false):
@@ -44,9 +45,10 @@ func _ready() -> void:
 		var j := Run.rng.randi_range(0, free.size() - 1)
 		charm_offers.append({"id": free[j], "sold": false})
 		free.remove_at(j)
-	for id in Balance.CHARMS:
-		if Balance.CHARMS[id].get("one_use", false):
-			charm_offers.append({"id": id, "sold": false})
+	if Run.day >= Balance.TESTIMONY_FROM_NIGHT:
+		for id in Balance.CHARMS:
+			if Balance.CHARMS[id].get("one_use", false):
+				charm_offers.append({"id": id, "sold": false})
 	start_button.text = "Start day %d" % (Run.day + 1)
 	start_button.pressed.connect(_on_start)
 	rebuild()
@@ -62,7 +64,7 @@ func start_tutorial() -> CanvasLayer:
 	tutorial.tour_finished.connect(_on_tutorial_finished)
 	tutorial.start_tour([
 		{"targets": [$VillagePanel],
-			"text": "Charms help you for the rest of the run, and a Testimony lowers suspicion. Cows give milk worth %d coins the day after you feed them." % Balance.JOBS["milk"]["coins"]},
+			"text": "Charms help you for the rest of the run. Cows give milk worth %d coins the day after you feed them." % Balance.JOBS["milk"]["coins"]},
 		{"targets": [$ForgetPanel],
 			"text": "Make the kratt forget a job and it gets slow at it again. Slow jobs keep it busy longer."},
 		{"targets": [[$TopBar/Stats, $TopBar/CoinsPlate], start_button], "next": "Got it",
@@ -82,12 +84,12 @@ func next_rent() -> int:
 	return Balance.RENT[clampi(Run.day, 0, Balance.RENT.size() - 1)]
 
 
-## Jobs the kratt can get: the deck's, the bread mown rye brings, and the cows' once you have them.
+## Jobs the kratt can get: the deck's, the bread's steps, and the cows' once you have them.
 func known_jobs() -> Array:
 	var jobs: Array = []
 	for job in Balance.JOBS:
 		var from_deck := Run.deck.has(job)
-		var brought := Balance.NEXT_CARD.values().has(job)
+		var brought := Balance.BREAD_CHAIN.has(job)
 		var cows: bool = Run.cows and Balance.JOBS[job]["spot"] == "cow_pen"
 		if from_deck or brought or cows:
 			jobs.append(job)
@@ -106,7 +108,7 @@ func rebuild() -> void:
 			box.remove_child(child)
 			child.queue_free()
 
-	# the village market: tonight's charms, the Testimony, and the cows until you have them
+	# the village market: tonight's charms (and the Testimony), and the cows until you have them
 	for i in charm_offers.size():
 		var id: String = charm_offers[i]["id"]
 		var charm: Dictionary = Balance.CHARMS[id]

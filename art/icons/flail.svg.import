@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qovp4p76ewe5"
-path="res://.godot/imported/night market lanterns.png-06c59b2b2cff79634bd57604b47d1d18.ctex"
+uid="uid://b7u3a5u5ifofp"
+path="res://.godot/imported/flail.svg-00671054a49586cd7310b7ccd2a126db.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Claude outputs/night market lanterns.png"
-dest_files=["res://.godot/imported/night market lanterns.png-06c59b2b2cff79634bd57604b47d1d18.ctex"]
+source_file="res://art/icons/flail.svg"
+dest_files=["res://.godot/imported/flail.svg-00671054a49586cd7310b7ccd2a126db.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

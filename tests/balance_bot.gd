@@ -3,7 +3,8 @@ extends Node
 ##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20
 ##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20 sloppy=0.3
 ## With sloppy=X the bot forgets to hide the kratt from the pastor on that share of his visits.
-## The bot keeps the queue full, disguises the kratt before the pastor comes,
+## The bot keeps the queue full (but keeps a place for the bread's next step while bread is under
+## way), disguises the kratt before the pastor comes,
 ## bribes, talks or makes an excuse, and buys charms (and the cows, early on) at the market.
 ## A real player can do better (or worse).
 
@@ -81,8 +82,9 @@ func score(day: Node, job: String) -> float:
 	# once tonight's rent is safe, bread for the ladder counts for more than coins
 	var loaf := 4.0 if Run.coins >= Run.rent_today() else 1.5
 	var value: float = data["coins"] + data["bread"] * loaf
-	if Balance.NEXT_CARD.has(job):
-		value += 2.0 * loaf    # mown rye brings a Bake Bread card
+	var step: int = Balance.BREAD_CHAIN.find(job)
+	if step >= 0 and step == day.rye_step and step < Balance.BREAD_CHAIN.size() - 1:
+		value += 2.0 * loaf    # a step towards a Bake Bread card
 	if job == "feed" and Run.day < Balance.DAYS:
 		value += 12.0          # milk tomorrow
 	if data["suspicion"] > 0 and Run.suspicion >= 2:
@@ -119,6 +121,8 @@ func bot_turn(day: Node) -> void:
 		return
 	if day.disguised and day.visit_state == "gone":
 		day.toggle_disguise()
+	# while bread is under way, the last place in the queue is kept for the next step's card
+	var bread_on: bool = day.rye_step > 0 or day._doing(Balance.BREAD_CHAIN[0])
 	for attempt in 3:
 		if day.order_count() >= Balance.QUEUE_MAX:
 			return
@@ -128,6 +132,9 @@ func bot_turn(day: Node) -> void:
 			if card.is_queued_for_deletion():
 				continue
 			if not day.can_play_card(card, day.spots[Balance.JOBS[card.job]["spot"]]):
+				continue
+			var step_card: bool = card.extra and Balance.BREAD_CHAIN.has(card.job)
+			if bread_on and not step_card and day.order_count() >= Balance.QUEUE_MAX - 1:
 				continue
 			var s := score(day, card.job)
 			if s > best_score:

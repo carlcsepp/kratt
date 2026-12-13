@@ -47,12 +47,11 @@
 [ext_resource type="Texture2D" uid="uid://h7jbdjt4jfif" path="res://art/icons/cow.svg" id="63_cow"]
 [ext_resource type="Texture2D" uid="uid://dkbp6cmgriyut" path="res://art/icons/pail.svg" id="64_pail"]
 [ext_resource type="Texture2D" uid="uid://ci3obet7m33nb" path="res://art/folk/cows/pail.png" id="65_stool_pail"]
+[ext_resource type="Texture2D" uid="uid://b7u3a5u5ifofp" path="res://art/icons/flail.svg" id="66_flail"]
 
 [sub_resource type="AtlasTexture" id="barn_below"]
 atlas = ExtResource("20_barn_bg")
 region = Rect2(0, 164, 1280, 250)
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_cx280"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_sa0ue"]
 
@@ -60,11 +59,11 @@ region = Rect2(0, 164, 1280, 250)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_lsurk"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4pkbj"]
+
 [sub_resource type="AtlasTexture" id="farm_below"]
 atlas = ExtResource("9_farmstead")
 region = Rect2(0, 164, 1280, 250)
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4pkbj"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xcr2i"]
 
@@ -75,6 +74,8 @@ region = Rect2(0, 164, 1280, 250)
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_d3afn"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_8cbx2"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qo6tw"]
 
 [sub_resource type="StyleBoxTexture" id="top_bar"]
 texture = ExtResource("10_top_bar")
@@ -219,7 +220,7 @@ offset_left = 20.0
 offset_top = -39.0
 offset_right = 287.0
 offset_bottom = 303.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_cx280")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_sa0ue")
 spot_id = "oven"
 art = ExtResource("21_oven")
 
@@ -229,7 +230,7 @@ offset_left = 387.0
 offset_top = 177.0
 offset_right = 680.0
 offset_bottom = 295.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_sa0ue")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_2v3tv")
 spot_id = "threshing_floor"
 art = ExtResource("22_threshing")
 shadow = 0.35
@@ -240,7 +241,7 @@ offset_left = 907.0
 offset_top = 92.0
 offset_right = 1107.0
 offset_bottom = 246.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_2v3tv")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_lsurk")
 spot_id = "hay_pile"
 art = ExtResource("23_hay")
 
@@ -250,7 +251,7 @@ offset_left = 1083.0
 offset_top = 270.0
 offset_right = 1263.0
 offset_bottom = 408.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_lsurk")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_4pkbj")
 spot_id = "workbench"
 art = ExtResource("24_workbench")
 
@@ -326,10 +327,10 @@ tag_text = "« Into the barn"
 
 [node name="Pitchfork" type="Control" parent="Maps/FarmMap" unique_id=963157904]
 anchors_preset = 0
-offset_left = 300.0
-offset_top = 214.0
-offset_right = 336.0
-offset_bottom = 300.0
+offset_left = 1.0
+offset_top = 220.0
+offset_right = 37.000015
+offset_bottom = 306.0
 rotation = 0.17
 pivot_offset = Vector2(18, 86)
 mouse_filter = 2
@@ -340,7 +341,7 @@ texture = ExtResource("38_pitchfork")
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 74.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_4pkbj")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_xcr2i")
 spot_id = "forest"
 background = true
 stand_at = Vector2(670, 76)
@@ -359,7 +360,7 @@ offset_left = 371.0
 offset_top = 106.0
 offset_right = 556.0
 offset_bottom = 252.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_xcr2i")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_st4b8")
 spot_id = "well"
 art = ExtResource("26_well")
 
@@ -369,7 +370,7 @@ offset_left = 380.0
 offset_top = 300.0
 offset_right = 445.0
 offset_bottom = 359.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_st4b8")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_d3ar3")
 spot_id = "woodpile"
 art = ExtResource("25_woodpile")
 
@@ -379,7 +380,7 @@ offset_left = 1020.0
 offset_top = 26.0
 offset_right = 1287.0
 offset_bottom = 208.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_d3ar3")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_d3afn")
 spot_id = "field"
 art = ExtResource("28_rye_full")
 art_states = {
@@ -394,7 +395,7 @@ offset_left = 1016.0
 offset_top = 139.0
 offset_right = 1283.0
 offset_bottom = 321.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_d3afn")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_8cbx2")
 spot_id = "field"
 art = ExtResource("28_rye_full")
 art_states = {
@@ -409,7 +410,7 @@ offset_left = 604.0
 offset_top = 106.0
 offset_right = 1004.0
 offset_bottom = 226.0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_8cbx2")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_qo6tw")
 spot_id = "cow_pen"
 art = ExtResource("54_pen")
 shadow = 0.0
@@ -924,8 +925,8 @@ mouse_filter = 2
 self_modulate = Color(0.2, 0.13, 0.07, 1)
 texture_filter = 4
 layout_mode = 0
-offset_left = 48.0
-offset_right = 74.0
+offset_left = 25.0
+offset_right = 51.0
 offset_bottom = 26.0
 mouse_filter = 2
 texture = ExtResource("62_rye")
@@ -934,9 +935,33 @@ stretch_mode = 5
 
 [node name="Arrow" type="Label" parent="Bottom/DeckPanel/Rye" unique_id=695651626]
 layout_mode = 0
-offset_left = 76.0
+offset_left = 53.0
 offset_top = -2.0
-offset_right = 100.0
+offset_right = 73.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
+theme_override_font_sizes/font_size = 18
+text = "»"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Mid" type="TextureRect" parent="Bottom/DeckPanel/Rye" unique_id=452157014]
+self_modulate = Color(0.2, 0.13, 0.07, 1)
+texture_filter = 4
+layout_mode = 0
+offset_left = 75.0
+offset_right = 101.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = ExtResource("66_flail")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Arrow2" type="Label" parent="Bottom/DeckPanel/Rye" unique_id=317328954]
+layout_mode = 0
+offset_left = 103.0
+offset_top = -2.0
+offset_right = 123.0
 offset_bottom = 26.0
 theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
 theme_override_font_sizes/font_size = 18
@@ -948,8 +973,8 @@ vertical_alignment = 1
 self_modulate = Color(0.2, 0.13, 0.07, 1)
 texture_filter = 4
 layout_mode = 0
-offset_left = 102.0
-offset_right = 128.0
+offset_left = 125.0
+offset_right = 151.0
 offset_bottom = 26.0
 rotation = -0.785398
 pivot_offset = Vector2(13, 13)
