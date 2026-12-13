@@ -1,13 +1,8 @@
 extends Control
-## Title screen: the KRATT logo on black (art/title/kratt_logo.png), with Play and How to play.
-## While the mouse is on Play, the skull's right eye in the logo starts to glow like the kratt's.
-## Play fades the menu out, and the first day opens with the kratt being made in the barn at
-## night (scenes/forging.tscn). The menu follows the mouse or the arrow keys.
-## F11 switches full screen, here and anywhere else.
 
 const FADE_IN := 0.9
 const FADE_OUT := 0.5
-const ORANGE := Color(0.9, 0.38, 0.08)        # the same ember as the kratt's eye (scripts/kratt.gd)
+const ORANGE := Color(0.9, 0.38, 0.08)
 const EMBER_CORE := Color(1.0, 0.78, 0.42)
 
 @onready var menu: Control = $Menu
@@ -15,7 +10,7 @@ const EMBER_CORE := Color(1.0, 0.78, 0.42)
 @onready var how_to_button: Button = $Menu/Buttons/HowToButton
 @onready var overlay: Control = $HowToOverlay
 @onready var close_button: Button = $HowToOverlay/Panel/Box/CloseButton
-@onready var eye: Control = $Menu/Logo/Eye    # in the skull's right eye socket
+@onready var eye: Control = $Menu/Logo/Eye
 
 var _tween: Tween
 var _eye_tween: Tween
@@ -24,10 +19,10 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	Sfx.ambience("title")
 	play_button.pressed.connect(_on_start)
 	how_to_button.pressed.connect(_show_how_to.bind(true))
 	close_button.pressed.connect(_show_how_to.bind(false))
-	# the item under the mouse is the one lit up, the same as with the arrow keys
 	for button in [play_button, how_to_button, close_button]:
 		button.mouse_entered.connect(button.grab_focus)
 	$HowToOverlay/Dim.gui_input.connect(_on_dim_input)
@@ -48,15 +43,15 @@ func _process(delta: float) -> void:
 		eye.queue_redraw()
 
 
-## The eye fades in while the mouse is on Play, and out again when it leaves.
 func _light_eye(on: bool) -> void:
+	if on:
+		Sfx.play("eye_ember")
 	if _eye_tween:
 		_eye_tween.kill()
 	_eye_tween = create_tween()
 	_eye_tween.tween_property(eye, "modulate:a", 1.0 if on else 0.0, 0.5 if on else 0.3)
 
 
-## A tiny ember: a faint halo, an orange eyeball and a hot core, flickering a little.
 func _draw_eye() -> void:
 	var glow := 0.85 + 0.15 * sin(_t * 5.0) * sin(_t * 3.1)
 	eye.draw_circle(Vector2.ZERO, 6.0, Color(ORANGE, 0.1 * glow), true, -1.0, true)
@@ -88,6 +83,7 @@ func _on_start() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	Sfx.play("start_game")
 	Run.new_run()
 	if Run.testing:
 		_go_to_day()

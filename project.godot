@@ -23,6 +23,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Run="*res://scripts/run.gd"
+Sfx="*res://scripts/sfx.gd"
 
 [display]
 

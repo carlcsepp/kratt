@@ -243,7 +243,7 @@ offset_left = 882.0
 offset_top = 13.0
 offset_right = 1041.0
 offset_bottom = 52.0
-tooltip_text = "Coins / rent due tomorrow"
+tooltip_text = "Coins / due on the evening of day 5"
 theme_override_styles/panel = SubResource("coins_plate")
 
 [node name="Row" type="HBoxContainer" parent="TopBar/CoinsPlate"]
@@ -310,7 +310,7 @@ offset_right = 1063.0
 offset_bottom = 304.0
 theme_override_constants/separation = 8
 
-[node name="ForgetPanel" type="Panel" parent="."]
+[node name="OvertimePanel" type="Panel" parent="."]
 layout_mode = 0
 offset_left = 101.0
 offset_top = 416.0
@@ -318,7 +318,7 @@ offset_right = 1184.0
 offset_bottom = 698.0
 theme_override_styles/panel = SubResource("forget_panel")
 
-[node name="Title" type="Label" parent="ForgetPanel"]
+[node name="Title" type="Label" parent="OvertimePanel"]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 12.0
@@ -326,9 +326,9 @@ offset_right = 740.0
 offset_bottom = 42.0
 theme_type_variation = &"NightLabel"
 theme_override_font_sizes/font_size = 23
-text = "Make the kratt forget a job"
+text = "Overtime work"
 
-[node name="Hint" type="Label" parent="ForgetPanel"]
+[node name="Hint" type="Label" parent="OvertimePanel"]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 40.0
@@ -337,9 +337,9 @@ offset_bottom = 62.0
 theme_type_variation = &"NightLabel"
 theme_override_colors/font_color = Color(0.7, 0.62, 0.5, 1)
 theme_override_font_sizes/font_size = 15
-text = "It gets slow at it again, so the job keeps it busy longer."
+text = "Pay the kratt for overtime: it practises a job, gets +5 skill and does it faster."
 
-[node name="DeckBadge" type="Panel" parent="ForgetPanel"]
+[node name="DeckBadge" type="Panel" parent="OvertimePanel"]
 layout_mode = 0
 offset_left = 767.0
 offset_top = 20.0
@@ -347,7 +347,7 @@ offset_right = 1040.0
 offset_bottom = 52.0
 theme_override_styles/panel = SubResource("deck_badge")
 
-[node name="Info" type="Label" parent="ForgetPanel/DeckBadge"]
+[node name="Info" type="Label" parent="OvertimePanel/DeckBadge"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -356,11 +356,11 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"NightLabel"
 theme_override_font_sizes/font_size = 16
-text = "Your deck: 17 cards"
+text = "Your deck: 13 cards"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Deck" type="GridContainer" parent="ForgetPanel"]
+[node name="Jobs" type="GridContainer" parent="OvertimePanel"]
 layout_mode = 0
 offset_left = 19.0
 offset_top = 69.0
@@ -370,7 +370,7 @@ theme_override_constants/h_separation = 36
 theme_override_constants/v_separation = 4
 columns = 2
 
-[node name="Message" type="Label" parent="ForgetPanel"]
+[node name="Message" type="Label" parent="OvertimePanel"]
 layout_mode = 0
 offset_left = 549.0
 offset_top = 220.0

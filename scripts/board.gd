@@ -1,13 +1,10 @@
 extends Panel
-## A board in the bottom bar, made like the task cards (card.gd): a dark wooden frame with a nail
-## in each corner around a parchment face (the Face child). The kratt panel and the deck panel are
-## boards; a ribbon (ribbon.gd) carries each one's name, like a card's.
 
 const INK := Color(0.07, 0.05, 0.035)
 const WOOD := Color(0.23, 0.155, 0.1)
 const WOOD_LIGHT := Color(0.5, 0.36, 0.22)
 const NAIL := Color(0.4, 0.38, 0.35)
-const NAIL_IN := 7.5            # the nails sit this far in from the corners, on the frame
+const NAIL_IN := 7.5
 
 var _frame := StyleBoxFlat.new()
 var _bevel := StyleBoxFlat.new()

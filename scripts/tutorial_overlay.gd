@@ -1,24 +1,13 @@
 extends CanvasLayer
-## Tutorial overlay: dims the screen around the highlighted areas, draws a pulsing glow around
-## them and shows a short text box next to them.
-## Blocking steps keep the mouse away from the game and pause it (the whole scene tree) until the
-## player presses the button; the overlay itself keeps running (process_mode Always, set in its
-## scene). Non-blocking steps, like "drag this card there", let the game go on underneath.
-## A tour is a list of steps shown one after another, each a Dictionary with:
-##   "targets": Controls, Rect2s, or Arrays of Controls (one glow around all of them), up to 4
-##   "text":    what to say
-##   "enter":   optional Callable run before the step is shown (e.g. switch to another screen)
-##   "next":    text of the Next button ("" hides it)
-## plus any of the options of show_step().
 
 signal next_pressed
 signal skip_pressed
 signal tour_finished(skipped: bool)
 
 const BOX_WIDTH := 430.0
-const GAP := 16.0            # space between a highlight and the text box
-const EDGE := 10.0           # keep the text box this far from the screen edge
-const GROW := 6.0            # the glow sits this far outside a highlighted area
+const GAP := 16.0
+const EDGE := 10.0
+const GROW := 6.0
 
 @onready var spotlight: ColorRect = $Spotlight
 @onready var box: PanelContainer = $Box
@@ -29,11 +18,11 @@ const GROW := 6.0            # the glow sits this far outside a highlighted area
 
 var targets: Array = []
 var blocking := true
-var step_id := ""            # what is being shown, for the tutorial scripts and the tests
+var step_id := ""
 var tour: Array = []
 var tour_index := -1
 var _fixed_at: Variant = null
-var _paused_game := false    # this overlay paused the scene tree and has to let it go again
+var _paused_game := false
 var _t := 0.0
 
 
@@ -44,13 +33,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	# never leave the game paused behind, e.g. when the scene changes under a step
 	_pause_game(false)
 
 
-## Shows one step. Options: "blocking" (default true), "pause" (pause the game while it shows,
-## default: same as blocking), "next" (button text, "" for none), "skip" (show Skip tutorial,
-## default true), "counter" ("2 / 7"), "dim" (0..1), "id", and "at" (a fixed Vector2 for the box).
 func show_step(new_targets: Array, text: String, options := {}) -> void:
 	targets = new_targets
 	blocking = options.get("blocking", true)
@@ -62,8 +47,8 @@ func show_step(new_targets: Array, text: String, options := {}) -> void:
 	next_button.visible = next_text != ""
 	skip_button.visible = options.get("skip", true)
 	counter_label.text = options.get("counter", "")
+	Sfx.play("tip")
 	spotlight.mouse_filter = Control.MOUSE_FILTER_STOP if blocking else Control.MOUSE_FILTER_IGNORE
-	# during play the text box lets cards through to the work spots under it; only its buttons click
 	for part in [box, $Box/VBox, $Box/VBox/Buttons, counter_label]:
 		part.mouse_filter = Control.MOUSE_FILTER_STOP if blocking and part == box else Control.MOUSE_FILTER_IGNORE
 	spotlight.material.set_shader_parameter("dim", options.get("dim", 0.62 if blocking else 0.0))
@@ -88,7 +73,6 @@ func is_showing() -> bool:
 	return visible
 
 
-## True while a step has the game paused.
 func is_pausing() -> bool:
 	return _paused_game
 
@@ -151,7 +135,6 @@ func _process(delta: float) -> void:
 	_update()
 
 
-## Screen rectangle of a target: a Control, a Rect2, or an Array of Controls (their union).
 func rect_of(target: Variant) -> Rect2:
 	if target is Rect2:
 		return target
@@ -163,7 +146,7 @@ func rect_of(target: Variant) -> Rect2:
 				all = r if not all.has_area() else all.merge(r)
 		return all
 	if target is Control and is_instance_valid(target) and target.is_visible_in_tree():
-		return target.get_global_transform() * Rect2(Vector2.ZERO, target.size)   # also right for a turned card
+		return target.get_global_transform() * Rect2(Vector2.ZERO, target.size)
 	return Rect2()
 
 
@@ -176,7 +159,6 @@ func target_rects() -> Array[Rect2]:
 	return rects
 
 
-## Follows the targets (cards move as the hand changes) and keeps the text box beside them.
 func _update() -> void:
 	var rects := target_rects()
 	for i in 4:
@@ -187,7 +169,6 @@ func _update() -> void:
 	_place_box(rects)
 
 
-## The label wraps at a fixed width; its height is worked out here so the box fits at once.
 func _fit_text() -> void:
 	var font := text_label.get_theme_font("font")
 	var font_size := text_label.get_theme_font_size("font_size")
@@ -198,8 +179,6 @@ func _fit_text() -> void:
 	box.reset_size()
 
 
-## Puts the text box below, above, right or left of the highlighted areas, or failing that at the
-## top or in the middle of the screen, wherever it covers none of them.
 func _place_box(rects: Array[Rect2]) -> void:
 	var screen := spotlight.size
 	var size := box.get_combined_minimum_size()

@@ -1,18 +1,15 @@
 extends Control
-## The day timeline in the top bar: from the sun (morning) to the moon (evening, when the rent is
-## due), with a marker for now and one for the visitor. The sun fades as the day goes on and the
-## moon comes out.
 
-const PAPER := Color(0.88, 0.8, 0.66)      # bone
-const ORANGE := Color(0.88, 0.42, 0.1)     # ember
-const ICON := 22.0                         # the size of the sun and the moon
-const GAP := 6.0                           # between them and the line
+const PAPER := Color(0.88, 0.8, 0.66)
+const ORANGE := Color(0.88, 0.42, 0.1)
+const ICON := 22.0
+const GAP := 6.0
 
 @export var sun_icon: Texture2D
 @export var moon_icon: Texture2D
 
-var now := 0.0           # 0..1 through the day
-var visit_at := -1.0     # 0..1, or -1 for no visitor
+var now := 0.0
+var visit_at := -1.0
 var visit_text := ""
 
 
@@ -20,7 +17,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Where a moment of the day (0 morning .. 1 evening) is on the line.
 func x_at(f: float) -> float:
 	var start := ICON + GAP
 	return start + (size.x - 2.0 * start) * f

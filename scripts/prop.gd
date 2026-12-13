@@ -1,13 +1,9 @@
 @tool
 extends Control
-## A decoration on a map (barrel, sack, lantern...). The picture fills the rectangle keeping its
-## shape, standing on the bottom edge, with a soft shadow under it. Without a picture it is just
-## the shadow (under the barn on the farmstead, which is a button).
 
 const GroundShadow = preload("res://scripts/ground_shadow.gd")
 
 @export var texture: Texture2D
-## How dark the shadow under it is (0 for none, e.g. a lantern on the wall).
 @export var shadow := 1.0
 
 

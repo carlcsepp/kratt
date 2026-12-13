@@ -1,16 +1,11 @@
 @tool
 extends RefCounted
-## The warm glow that traces the outline of a picture: around a work spot while a card that fits
-## it is dragged, and around the way out to the other screen (the barn door, the barn) while a
-## card for a work spot over there is dragged.
 
 const EMBER := Color(1.0, 0.62, 0.22)
 
-static var _silhouettes := {}   # texture -> white silhouette for the glow
+static var _silhouettes := {}
 
 
-## Draws the glow around `tex` as it is drawn in `rect` on `canvas`. `strength` goes from 0 to 1,
-## `reach` is how far out it spreads, in pixels. Draw it first, so the picture sits on top.
 static func draw(canvas: CanvasItem, tex: Texture2D, rect: Rect2, strength: float, reach: float) -> void:
 	if tex == null or strength <= 0.0:
 		return
@@ -25,7 +20,6 @@ static func draw(canvas: CanvasItem, tex: Texture2D, rect: Rect2, strength: floa
 			false, Color(EMBER, 0.5 * strength))
 
 
-## The picture in plain white, keeping its outline (shared by everything that glows).
 static func silhouette_for(tex: Texture2D) -> Texture2D:
 	if not _silhouettes.has(tex):
 		var image := tex.get_image()

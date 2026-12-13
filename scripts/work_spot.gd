@@ -1,11 +1,5 @@
 @tool
 extends Panel
-## A place where the kratt works. Drop a task card on it if the card names this spot.
-## With `art` set, the spot is its hand-drawn picture and only the drawn part takes the card
-## (a warm glow traces the picture while a card that fits is dragged). With `background` set, the
-## spot is part of the backdrop (the forest) and its whole rectangle takes the card. With neither,
-## it is a plain white box. The spot's name shows as a tooltip.
-## @tool: the pictures show in the editor too, so the spots can be placed by eye.
 
 const Balance = preload("res://scripts/balance.gd")
 const GroundShadow = preload("res://scripts/ground_shadow.gd")
@@ -16,32 +10,27 @@ const PAPER := Color(0.945, 0.925, 0.875)
 const ORANGE := Color(0.91, 0.35, 0.05)
 const EMBER := Color(1.0, 0.62, 0.22)
 const GREY := Color(0.55, 0.53, 0.5)
-const DROP_SLACK := 4      # pixels around the drawn part that still take a card
+const DROP_SLACK := 4
 
 @export var spot_id := ""
-## The spot's picture, fitted into the rectangle standing on its bottom edge.
 @export var art: Texture2D:
 	set(value):
 		art = value
 		queue_redraw()
-## Other pictures by state name, shown by set_state() (the rye field: "half", "cut").
 @export var art_states := {}
-## The spot is part of the backdrop (the forest): nothing is drawn, the whole rectangle takes cards.
 @export var background := false
-## How dark the soft shadow under the picture is (0 for flat things on the ground, like the field).
 @export var shadow := 1.0
-## Where the kratt stands while working here, inside the rectangle. (-1, -1): near the bottom right.
 @export var stand_at := Vector2(-1, -1)
 
-var day: Node = null      # set by the day scene
+var day: Node = null
 var smashed := false
-var hover := false        # a card that fits is being dragged over this spot
-var hint := false         # a card that fits this spot is being dragged somewhere
-var state := ""           # which picture of art_states is shown ("" for art)
-var info := ""            # what the spot is doing ("#1 working"), shown in the tooltip
+var hover := false
+var hint := false
+var state := ""
+var info := ""
 var _t := 0.0
 
-static var _masks := {}         # texture -> BitMap of its drawn pixels (shared by all spots)
+static var _masks := {}
 
 @onready var name_label: Label = $Name
 @onready var info_label: Label = $Info
@@ -62,7 +51,6 @@ func _ready() -> void:
 	_update_style()
 
 
-## Where the kratt stands (its feet) while working here, in the map's coordinates.
 func work_point() -> Vector2:
 	if stand_at.x >= 0.0:
 		return position + stand_at
@@ -81,7 +69,6 @@ func set_smashed(value: bool) -> void:
 	_update_style()
 
 
-## Shows another picture from art_states ("" for the normal one).
 func set_state(value: String) -> void:
 	if value != state:
 		state = value
@@ -100,7 +87,6 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## Only the drawn part of the picture takes a card (or the whole rectangle for the backdrop's forest).
 func _has_point(point: Vector2) -> bool:
 	if art == null or background:
 		return Rect2(Vector2.ZERO, size).has_point(point)
@@ -149,7 +135,6 @@ func _notification(what: int) -> void:
 		_update_style()
 
 
-## The picture's rectangle: as big as fits, standing on the bottom edge.
 func art_rect() -> Rect2:
 	var tex := current_texture()
 	if tex == null:
@@ -166,7 +151,6 @@ func _draw() -> void:
 	elif hint:
 		glow = 0.6 + 0.25 * sin(_t * 5.0)
 	if background:
-		# the forest is the backdrop itself: a warm wash and a glowing edge while a card fits
 		if glow > 0.0:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(EMBER, 0.1 * glow))
 			for i in 5:
@@ -178,13 +162,10 @@ func _draw() -> void:
 		return
 	var r := art_rect()
 	GroundShadow.draw(self, Vector2(r.get_center().x, r.end.y - 3.0), r.size.x * 0.92, clampf(r.size.x * 0.13, 8.0, 28.0), shadow)
-	# a glow that follows the picture's outline
 	OutlineGlow.draw(self, tex, r, glow, 4.0 if hover else 3.0)
-	# a smashed spot is just darkened until the next day
 	draw_texture_rect(tex, r, false, Color(0.36, 0.3, 0.27) if smashed else Color.WHITE)
 
 
-## Which pixels of a picture are drawn (grown a little, so a card dropped on an edge still counts).
 static func _mask_for(tex: Texture2D) -> BitMap:
 	if not _masks.has(tex):
 		var image := tex.get_image()

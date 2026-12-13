@@ -1,13 +1,6 @@
 extends CanvasLayer
-## The forging that opens the game, the moment you press Play: in the barn at night, in a shaft of
-## moonlight, old farm things whirl together into a body, the skull on its pole flies up onto it,
-## and three drops of blood bring the kratt to life. Then it goes dark and day 1 opens in the barn.
-## It plays over the first day like the dawn plays over the others (day.gd picks which), and is
-## used the same way: play(), skip(), is_over() and the finished signal. The game is paused
-## meanwhile (this layer keeps running: process mode Always, set in its scene).
-## A click, Space, Enter or Esc skips it. forging_stage.gd draws it and keeps the time.
 
-signal finished                  # day 1 takes over (the forging is still fading out)
+signal finished
 
 const FADE_OUT := 0.6
 
@@ -25,7 +18,6 @@ func _exit_tree() -> void:
 	_pause_game(false)
 
 
-## Starts it. (The arguments are the dawn's; the forging only ever opens day 1.)
 func play(_day_number := 1, _from_space := false) -> void:
 	_playing = true
 	_pause_game(true)
@@ -33,7 +25,6 @@ func play(_day_number := 1, _from_space := false) -> void:
 	_update_view()
 
 
-## Jumps to the end: day 1 takes over right away.
 func skip() -> void:
 	if _over:
 		return

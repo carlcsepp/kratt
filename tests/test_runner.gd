@@ -1,7 +1,4 @@
 extends Node
-## Automated checks of the gameplay loop. Runs without a window:
-##   godot --headless --path . res://tests/test_runner.tscn
-## Prints "ok"/"FAIL" per check and exits with code 1 if anything failed.
 
 const Balance = preload("res://scripts/balance.gd")
 const CardScene = preload("res://scenes/card.tscn")
@@ -33,6 +30,7 @@ func _ready() -> void:
 	await test_exit_hints()
 	await test_dawn()
 	await test_tutorial()
+	await test_sounds()
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -46,7 +44,6 @@ func check(ok: bool, what: String) -> void:
 		printerr("  FAIL  ", what)
 
 
-## A fresh run on the given day: day 2 unless asked, since day 1 is the quiet tutorial day.
 func new_day(seed_value: int, day_number := 2) -> Node:
 	Run.new_run(seed_value)
 	Run.day = day_number
@@ -70,7 +67,6 @@ func run_for(day: Node, seconds: float, busy := false) -> void:
 		t += 0.05
 
 
-## Plays any card that fits while the kratt has room for more orders (but no thefts).
 func keep_busy(day: Node) -> void:
 	for card in day.hand_box.get_children():
 		if day.order_count() >= Balance.QUEUE_MAX:
@@ -80,7 +76,6 @@ func keep_busy(day: Node) -> void:
 		day.play_card(card, day.spots[Balance.JOBS[card.job]["spot"]])
 
 
-## The ids of the smashed work spots, sorted.
 func smashed_spots(day: Node) -> Array:
 	var ids := []
 	for id in day.spots:
@@ -90,8 +85,6 @@ func smashed_spots(day: Node) -> Array:
 	return ids
 
 
-## A card of the given job from the hand, or a new one put into the hand.
-## True if the hand has a card for the job (unlike card_for, this never adds one).
 func in_hand(day: Node, job: String) -> bool:
 	for card in day.hand_box.get_children():
 		if card.job == job and not card.is_queued_for_deletion():
@@ -123,7 +116,6 @@ func test_cards_and_queue() -> void:
 	day.play_card(card_for(day, "bake"), day.spots["oven"])
 	check(day.order_count() == 3, "three orders fit in the queue")
 	check(not day.play_card(card_for(day, "chop"), day.spots["woodpile"]), "a fourth order is refused")
-	# the deck is endless: keep playing cards long after the draw pile first runs out
 	var plays := Run.deck.size() * 3
 	var played_ok := 0
 	for i in plays:
@@ -157,9 +149,9 @@ func test_hand() -> void:
 	print("the hand of cards")
 	var day := new_day(14)
 	var hand: Control = day.hand_box
-	hand.set_process(false)   # the test points at the cards itself
+	hand.set_process(false)
 	hand.layout(1.0)
-	var screen: Rect2 = day.get_node("Bottom").get_global_rect()   # the bottom of the screen, full width
+	var screen: Rect2 = day.get_node("Bottom").get_global_rect()
 	var cards: Array = hand.cards()
 	var n := cards.size()
 	var fanned := n == Balance.HAND_SIZE
@@ -171,7 +163,6 @@ func test_hand() -> void:
 			fanned = fanned and card.rotation > cards[i - 1].rotation and card.position.x > cards[i - 1].position.x
 		var title: Control = card.get_node("Title")
 		readable = readable and (title.get_global_transform() * Rect2(Vector2.ZERO, title.size)).end.y < screen.end.y
-		# its upper left part is never under another card, right up to its left edge
 		for at in [Vector2(card.size.x * 0.3, 40.0), Vector2(10.0, 40.0)]:
 			picked = picked and hand.card_at(card.get_transform() * at) == card
 	check(fanned and cards[0].rotation < 0.0 and cards[n - 1].rotation > 0.0,
@@ -198,7 +189,6 @@ func test_hand() -> void:
 			lifted = lifted and hand.hovered == card and card.get_index() == hand.get_child_count() - 1 \
 				and card.scale.x > 1.3 and is_zero_approx(card.rotation) and box.position.y < rest_box.position.y - 20.0 \
 				and box.end.y <= screen.end.y + 0.5 and box.position.x >= screen.position.x and box.end.x <= screen.end.x
-			# (the cards at the two ends have no room to go further out)
 			if i - 1 > 0:
 				aside = aside and cards[i - 1].position.x < rest_x[i - 1] - 20.0
 			if i + 1 < n - 1:
@@ -217,21 +207,27 @@ func test_hand() -> void:
 	check(inside, "no card goes over the kratt panel or the deck panel, at rest or moved aside")
 	check(covered.is_empty(), "a lifted card covers no work spot on either screen %s" % [covered])
 	hand.set_process(true)
-	# a card says only whether it is in the barn, the yard or far off (its picture shows where), the
-	# seconds it takes and what it pays: no kind of job, and nothing at all for busywork
 	var busy = card_for(day, "straws")
 	var faces := []
 	for job in ["straws", "water", "forest_wood"]:
 		var face = card_for(day, job)
 		faces.append(face.where_label.text)
-	check(faces == ["Barn", "Yard", "Far"] and not busy.has_node("Kind") and busy.reward_box.get_child_count() == 0
+	check(faces == ["Barn", "Yard", "Far"] and not busy.has_node("Kind") and busy.reward_box.get_child_count() == 2
 		and busy.time_label.text == "%.1f" % Run.job_time("straws"),
-		"a card shows the barn, the yard or far off, the seconds without an s, and nothing for busywork")
+		"a card shows the barn, the yard or far off, the seconds without an s, and what it pays")
 	check(day.timeline.sun_icon != null and day.timeline.moon_icon != null, "the day's timeline runs from a sun to a moon")
 	await done(day)
 
 
-## The hand's card for the job that came from the bread's steps (not from the deck), or null.
+func next_morning() -> Node:
+	Run.day += 1
+	var day = load("res://scenes/day.tscn").instantiate()
+	add_child(day)
+	day.set_process(false)
+	day.visit_time = 9999.0
+	return day
+
+
 func extra_card(day: Node, job: String):
 	for card in day.hand_box.cards():
 		if card.job == job and card.extra:
@@ -241,9 +237,11 @@ func extra_card(day: Node, job: String):
 
 func test_deck_logic() -> void:
 	print("the bread's steps, and the cows")
-	check(not Balance.START_DECK.has("bake") and Balance.BREAD_CHAIN == ["mow", "thresh", "bake"],
-		"bread is mown, threshed and baked: Bake Bread isn't in the deck")
-	# never two Mow Rye in the hand
+	check(not Balance.START_DECK.has("bake") and not Balance.START_DECK.has("thresh") and Balance.BREAD_CHAIN == ["mow", "thresh", "bake"],
+		"bread is mown, threshed and baked: Thresh Rye and Bake Bread aren't in the deck")
+	check(Balance.JOBS["mow"]["coins"] == 0 and Balance.JOBS["thresh"]["coins"] == 0 and Balance.JOBS["bake"]["bread"] == 4
+		and Balance.JOBS["bake"]["coins"] == 6 and Balance.JOBS["straws"]["coins"] == 2 and Balance.LADDER_BREAD == 20,
+		"mowing and threshing pay nothing, a bake gives 4 loaves and 6 coins, counting the straws 2 coins, the ladder needs 20")
 	var most := 0
 	for seed_value in range(40, 70):
 		var d := new_day(seed_value)
@@ -254,9 +252,11 @@ func test_deck_logic() -> void:
 		await done(d)
 	check(most == 1, "a morning hand never has more than one Mow Rye")
 	var day := new_day(31)
+	day.visit_time = 9999.0
 	check(not day.spots["cow_pen"].visible and not day.cow_row.visible and not day.can_smash("cow_pen"),
 		"without cows there is no pen, and a rampage can't smash one")
 	check(day.rye_step == 0 and day.rye_text.text == "Mow Rye to make bread", "the bread starts with Mow Rye")
+	check(day.bread_label.text == "%d/%d" % [Run.bread, Run.ladder_bread()], "the bread counter shows the loaves the ladder needs")
 	var mow = card_for(day, "mow")
 	day.play_card(mow, day.spots["field"])
 	check(day.rye_text.text.begins_with("Mowing") and not day.can_draw("mow"),
@@ -266,11 +266,31 @@ func test_deck_logic() -> void:
 	check(day.rye_step == 1 and thresh != null and day.hand_box.cards().size() == Balance.HAND_SIZE + 1
 		and day.rye_text.text.begins_with("Rye mown") and not day.can_draw("mow"),
 		"once it's mown, a Thresh Rye card comes into the hand at once, even a full one, and still no Mow Rye")
+	var most_threshes := 0
+	for round in 12:
+		for card in day.hand_box.cards():
+			if card.job != "thresh" and day.order_count() < Balance.QUEUE_MAX:
+				day.play_card(card, day.spots[Balance.JOBS[card.job]["spot"]])
+		run_for(day, 3.0)
+		var threshes := 0
+		for card in day.hand_box.cards():
+			threshes += 1 if card.job == "thresh" else 0
+		most_threshes = maxi(most_threshes, threshes)
+	check(most_threshes == 1 and day.rye_step == 1 and extra_card(day, "thresh") == thresh,
+		"doing other jobs after the mowing never brings another Thresh Rye: there is just the one")
+	for wait in 60:
+		if day.order_count() == 0:
+			break
+		run_for(day, 0.5)
 	day.play_card(thresh, day.spots["threshing_floor"])
 	run_for(day, Balance.TRAVEL_OTHER_MAP + Run.job_time("thresh") + 0.5)
 	var bake = extra_card(day, "bake")
 	check(day.rye_step == 2 and bake != null and day.rye_text.text.begins_with("Threshed")
 		and not day.can_draw("mow"), "once it's threshed, a Bake Bread card")
+	var threshes := 0
+	for card in day.hand_box.cards():
+		threshes += 1 if card.job == "thresh" else 0
+	check(threshes == 0, "and no other Thresh Rye: there is only ever the one the mowing gave")
 	var discards: int = day.discard.size()
 	var bread: int = Run.bread
 	day.play_card(bake, day.spots["oven"])
@@ -278,13 +298,39 @@ func test_deck_logic() -> void:
 	run_for(day, Balance.TRAVEL_SAME_MAP + Run.job_time("bake") + 0.5)
 	check(Run.bread == bread + Balance.JOBS["bake"]["bread"] and day.rye_step == 0 and day.can_draw("mow"),
 		"the bread is baked, and Mow Rye can come again")
-	# a Thresh Rye with no mown rye waiting is just a chore
 	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
 	run_for(day, Balance.TRAVEL_OTHER_MAP + Run.job_time("thresh") + 0.5)
 	check(day.rye_step == 0 and not day.next_cards.has("bake"), "threshing with no mown rye brings no bread")
 	await done(day)
 
-	# the cows: a Feed the Cows card every morning, one Milk the Cows card the day after they were fed
+	day = new_day(35)
+	day.visit_time = 9999.0
+	day.play_card(card_for(day, "mow"), day.spots["field"])
+	run_for(day, Balance.TRAVEL_OTHER_MAP + Balance.JOBS["mow"]["time"] + 0.5)
+	await done(day)
+	day = next_morning()
+	var carried = extra_card(day, "thresh")
+	var mows := 0
+	for card in day.hand_box.cards():
+		mows += 1 if card.job == "mow" else 0
+	check(day.rye_step == 1 and carried != null and mows == 0 and not day.can_draw("mow")
+		and day.rye_text.text.begins_with("Rye mown"),
+		"rye mown yesterday is still there in the morning: the hand has its Thresh Rye, and no Mow Rye")
+	day.play_card(carried, day.spots["threshing_floor"])
+	run_for(day, Balance.TRAVEL_SAME_MAP + Run.job_time("thresh") + 0.5)
+	await done(day)
+	day = next_morning()
+	check(day.rye_step == 2 and extra_card(day, "bake") != null and extra_card(day, "thresh") == null,
+		"and rye threshed yesterday gives a Bake Bread card in the morning")
+	var loaves: int = Run.bread
+	day.play_card(extra_card(day, "bake"), day.spots["oven"])
+	run_for(day, Balance.TRAVEL_SAME_MAP + Run.job_time("bake") + 0.5)
+	await done(day)
+	day = next_morning()
+	check(Run.bread == loaves + Balance.JOBS["bake"]["bread"] and day.rye_step == 0 and extra_card(day, "bake") == null
+		and extra_card(day, "thresh") == null, "once it's baked, the next morning starts with Mow Rye again")
+	await done(day)
+
 	Run.new_run(32)
 	Run.day = 3
 	Run.cows = true
@@ -369,7 +415,6 @@ func test_fuse_and_rampages() -> void:
 	check(smashed_spots(day) == ["hay_pile"], "it smashed the hay pile, where the kratt stood idle")
 	check(Run.suspicion >= 1, "the rampage raised suspicion")
 	check(not day.play_card(card_for(day, "straws"), day.spots["hay_pile"]), "no orders on a smashed spot")
-	# still standing at the smashed hay pile: the next rampage takes the nearest spot on this screen
 	var nearest := ""
 	var nearest_distance := INF
 	for id in day.spots:
@@ -387,11 +432,10 @@ func test_fuse_and_rampages() -> void:
 	check(Run.rampages == Balance.RAMPAGE_LIMIT and Run.ended and not Run.won, "the third rampage ends the run")
 	await done(day)
 
-	# a kratt idling as a scarecrow smashes the rye field it stands in, both of its pictures
 	day = new_day(33)
 	day.visit_time = 9999.0
 	var deck_mows: int = Run.deck.count("mow")
-	card_for(day, "mow")                          # a Mow Rye card in the hand, to see it burn
+	card_for(day, "mow")
 	day.play_card(card_for(day, "thresh"), day.spots["threshing_floor"])
 	day.toggle_disguise()
 	run_for(day, Run.fuse_today() + 2.5)
@@ -423,7 +467,6 @@ func test_fuse_and_rampages() -> void:
 		"the next morning the field is mended and every Mow Rye card is back")
 	await done(day)
 
-	# the Iron Nail: a rampage smashes nothing
 	day = new_day(3)
 	Run.charms.append("nail")
 	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
@@ -454,6 +497,18 @@ func test_visit_seen() -> void:
 	check(Run.bread == bread - 1, "bribing him costs a loaf")
 	run_for(day, Balance.BRIBE_LEAVE + 0.2)
 	check(day.visit_state == "gone" and not day.pastor.visible and day.hand_box.visible, "he leaves after the bribe")
+	await done(day)
+
+	day = new_day(4)
+	Run.charms.append("salt")
+	day.visit_time = 6.0
+	day.play_card(card_for(day, "mend"), day.spots["workbench"])
+	before = Run.suspicion
+	run_for(day, 6.2)
+	check(day.visit_state == "gone" and not day.pastor.visible and day.hand_box.visible and not day.dialogue.visible
+		and Run.suspicion == before + Balance.SALT_SUSPICION and not Run.has_charm("salt"),
+		"with the Salt Line the pastor walks in on the kratt at work and leaves at once: suspicion +%d, and the salt is used up" % Balance.SALT_SUSPICION)
+	check(Balance.charm_price("salt") == 10 and Balance.charm_price("rowan") == Balance.CHARM_PRICE, "the Salt Line costs 10 coins")
 	await done(day)
 
 
@@ -522,7 +577,6 @@ func test_far_job_and_answers() -> void:
 	check(day.visit_state == "gone" and Run.suspicion == before + 1, "ignoring the pastor costs suspicion")
 	await done(day)
 
-	# he keeps watching: a far job that ends while he's still here gives the kratt away
 	day = new_day(14)
 	Run.suspicion = 1
 	Run.skill["forest_wood"] = 6
@@ -536,7 +590,6 @@ func test_far_job_and_answers() -> void:
 		"he keeps watching: the kratt coming back from the forest is seen")
 	await done(day)
 
-	# once he has seen it, talking doesn't help, and even a suspicious pastor doesn't come back
 	day = new_day(15)
 	Run.suspicion = 1
 	day.visit_time = 3.0
@@ -551,13 +604,16 @@ func test_far_job_and_answers() -> void:
 	await done(day)
 
 
-## Plays a whole day: keeps the kratt busy and answers the pastor. Returns how often he came.
 func play_whole_day(day: Node) -> int:
 	var arrivals := [0]
 	day.pastor_arrived.connect(func() -> void: arrivals[0] += 1)
 	var t := 0.0
 	while day.running and t < Balance.DAY_LENGTH + 5.0:
-		keep_busy(day)
+		var near: bool = day.visit_state == "here" or (day.visit_state == "coming" and day.elapsed >= day.visit_time - 2.0)
+		if near != day.disguised:
+			day.toggle_disguise()
+		if not day.disguised:
+			keep_busy(day)
 		if day.visit_state == "here" and day.visit_leave < 0.0:
 			day.choose_option(0 if Run.bread > 0 else 2)
 		day.step(0.05)
@@ -570,9 +626,8 @@ func test_one_visit_a_day() -> void:
 	var counts: Array = []
 	for day_number in range(2, Balance.DAYS + 1):
 		var day := new_day(40 + day_number, day_number)
-		Run.suspicion = Balance.SUSPICION_WATCHFUL   # suspicious enough for a second look, if there were one
+		Run.suspicion = Balance.SUSPICION_WATCHFUL
 		Run.coins = 999
-		Run.charms.append("salt")                    # he doesn't notice the kratt, so it stays that way
 		counts.append(play_whole_day(day))
 		await done(day)
 	check(counts.count(1) == counts.size(),
@@ -587,12 +642,13 @@ func test_evening_and_rent() -> void:
 	check(day.running, "a busy kratt makes it to the evening")
 	day.orders.clear()
 	day.current = {}
-	Run.coins = Run.rent_today() + 5
+	Run.coins = 5
 	Run.suspicion = 2
 	day.day_suspicion = 0
 	run_for(day, 0.5)
 	check(not day.running and day.evening_panel.visible, "the day ends in the evening")
-	check(Run.coins == 5, "the rent is paid in the evening")
+	check(Run.coins == 5 and not Run.ended and day.coins_label.text == "5/%d" % Balance.COIN_QUOTA,
+		"no coins are due before the last evening: they are saved up for it")
 	check(Run.suspicion == 2 - Balance.SUSPICION_DECAY, "after a quiet day the village forgets some suspicion")
 	await done(day)
 
@@ -619,11 +675,23 @@ func test_evening_and_rent() -> void:
 	await done(day)
 
 	day = new_day(8)
-	Run.coins = 0
+	Run.day = Balance.DAYS
+	Run.coins = Balance.COIN_QUOTA - 1
 	day.day_started = true
 	day.elapsed = Balance.DAY_LENGTH - 0.01
 	run_for(day, 0.1)
-	check(Run.ended and not Run.won and Run.end_title == "Thrown off the farm", "no rent money ends the run")
+	check(Run.ended and not Run.won and Run.end_title == "Thrown off the farm",
+		"short of the %d coins on the evening of day %d ends the run" % [Balance.COIN_QUOTA, Balance.DAYS])
+	await done(day)
+
+	day = new_day(8)
+	Run.day = Balance.DAYS
+	Run.coins = Balance.COIN_QUOTA
+	day.day_started = true
+	day.elapsed = Balance.DAY_LENGTH - 0.01
+	run_for(day, 0.1)
+	check(not Run.ended and day.evening_panel.visible and Run.coins == Balance.COIN_QUOTA,
+		"with the coins, the last evening leads on to the ladder night")
 	await done(day)
 
 
@@ -648,24 +716,40 @@ func test_market() -> void:
 	check(Run.cows and Run.coins == coins - Balance.COW_PRICE, "the cows can be bought")
 	market.buy_cows()
 	check(Run.coins == coins - Balance.COW_PRICE, "only once")
+	check(market.get_node("OvertimePanel/Title").text == "Overtime work" and not market.has_node("ForgetPanel"),
+		"the bottom part is Overtime work")
 	coins = Run.coins
-	Run.skill["straws"] = 4
-	market.forget_job("straws")
-	check(Run.skill["straws"] == 0 and is_equal_approx(Run.job_time("straws"), Balance.JOBS["straws"]["time"])
-		and Run.coins == coins - Balance.FORGET_PRICE, "the kratt can forget a job completely, back to the base time")
+	Run.skill["mow"] = 1
+	var slower: float = Run.job_time("mow")
+	market.overtime("mow")
+	check(Run.skill["mow"] == 1 + Balance.OVERTIME_SKILL and Balance.OVERTIME_SKILL == 5 and Balance.OVERTIME_PRICE == 3
+		and Run.job_time("mow") < slower and Run.coins == coins - Balance.OVERTIME_PRICE,
+		"overtime gives a job +5 skill for 3 coins, so the kratt does it faster")
+	Run.skill["mow"] = 99
 	coins = Run.coins
-	market.forget_job("straws")
-	check(Run.skill["straws"] == 0 and Run.coins == coins, "a job it hasn't learned can't be forgotten")
+	market.overtime("mow")
+	check(Run.skill["mow"] == 99 and Run.coins == coins, "but not once the job is as fast as it gets")
+	Run.skill["mow"] = 0
+	Run.coins = 30
+	market.overtime("mow")
+	var row: Control = null
+	for child in market.jobs_box.get_children():
+		if child.get_child(0).text.begins_with("Mow Rye"):
+			row = child
+	check(row != null and row.get_node("Was").text == "%.1f s  →" % Balance.JOBS["mow"]["time"]
+		and row.get_node("Now").text == "%.1f s" % Run.job_time("mow")
+		and market.message_label.text.contains("it took %.1f s, now %.1f s" % [Balance.JOBS["mow"]["time"], Run.job_time("mow")]),
+		"each job shows the time it took and the time it takes now")
 	var jobs: Array = market.known_jobs()
-	check(jobs.has("bake") and jobs.has("milk") and jobs.has("feed"),
-		"it can forget the bread's steps, and the cows' jobs once you have them")
+	check(jobs.has("bake") and jobs.has("thresh") and jobs.has("milk") and jobs.has("feed")
+		and market.jobs_box.get_child_count() == jobs.size(),
+		"every job the kratt can get is there, the bread's steps and the cows' jobs too")
 	Run.coins = 30
 	if market.charm_offers.size() > 0:
 		var id: String = market.charm_offers[0]["id"]
 		market.buy_charm(0)
 		check(Run.has_charm(id), "a charm can be bought")
 	await done(market)
-	# from the third night the Testimony is there too: it lowers suspicion by 2 and isn't kept
 	for night in [2, Balance.TESTIMONY_FROM_NIGHT, Balance.DAYS - 1]:
 		Run.day = night
 		market = load("res://scenes/market.tscn").instantiate()
@@ -726,7 +810,6 @@ func test_ladder() -> void:
 		night._on_continue()
 		check(Run.ended and Run.won == enough, "enough bread wins, too little loses (enough bread: %s)" % enough)
 		await done(night)
-	# once the order is given, a click skips to the end
 	Run.new_run(10)
 	Run.bread = Run.ladder_bread()
 	var skipped = load("res://scenes/ladder_night.tscn").instantiate()
@@ -755,13 +838,36 @@ func test_other_scenes() -> void:
 		await get_tree().process_frame
 		check(is_instance_valid(node) and node.is_inside_tree(), "%s opens" % path)
 		await done(node)
+	Run.new_run(5)
+	Run.day = 3
+	Run.coins = 41
+	Run.bread = 9
+	Run.suspicion = Balance.SUSPICION_LIMIT
+	Run.charms = ["horseshoe", "salt"]
+	Run.cows = true
+	var end = load("res://scenes/end.tscn").instantiate()
+	add_child(end)
+	await get_tree().process_frame
+	var texts := ""
+	for label in end.find_children("*", "Label", true, false):
+		texts += label.text + "\n"
+	check(end.get_node("YourRun").text == "Your run:" and end.get_node("Counts/Bread/Label").text == "9/%d" % Run.ladder_bread()
+		and end.get_node("Counts/Coins/Icon").texture != null and end.get_node("Counts/Suspicion/Label").text == "5/5",
+		"the end screen shows your run with the coin, bread, eye and burst icons")
+	check(end.get_node("Items").get_child_count() == 3 and not end.get_node("NoItems").visible and not texts.contains("best job"),
+		"the charms and the cows you had, and not the kratt's best job")
+	await done(end)
+	var day := new_day(6)
+	day.add_suspicion(Balance.SUSPICION_LIMIT, "")
+	check(Run.end_reason == "Someone told the village about your kratt.", "the torches ending just says who told")
+	await done(day)
 
 
 func test_five_days() -> void:
 	print("five days, a quiet first day")
-	check(Balance.DAYS == 5 and Balance.RENT.size() == Balance.DAYS and Balance.FUSE_TIMES.size() == Balance.DAYS
+	check(Balance.DAYS == 5 and Balance.COIN_QUOTA == 200 and Balance.FUSE_TIMES.size() == Balance.DAYS
 		and Balance.VISIT_TIMES.size() == Balance.DAYS and Balance.SECOND_VISIT_TIMES.size() == Balance.DAYS,
-		"five days, with rent, a fuse and visit times for each")
+		"five days, a fuse and visit times for each, and 200 coins due at the end")
 	var shorter := true
 	for i in range(1, Balance.FUSE_TIMES.size()):
 		shorter = shorter and Balance.FUSE_TIMES[i] < Balance.FUSE_TIMES[i - 1]
@@ -806,8 +912,6 @@ func test_fast_forward() -> void:
 	await done(day)
 
 
-## Runs the day the way the game does: it stands still while a tutorial tip has it paused.
-## Returns the id of the tip that came up, or "" if none did in that time.
 func run_until_tip(day: Node, tut: Node, seconds: float) -> String:
 	var t := 0.0
 	while t < seconds and day.running and not get_tree().paused:
@@ -862,7 +966,6 @@ func test_tutorial() -> void:
 		"the first card ends the intro, and a tip says the clock is running")
 	check(day.hand_box.featured == null, "after that no card is held on top of the others")
 	check(get_tree().paused, "tips pause the game")
-	# with the day running for real, nothing moves while the tip is up
 	day.set_process(true)
 	var before: float = day.elapsed
 	for i in 5:
@@ -917,7 +1020,6 @@ func test_tutorial() -> void:
 		"Skip tutorial turns all of the tutorial off")
 	await done(day)
 
-	# a tip that comes up while a card is being dragged waits until it is dropped
 	for id in Run.TUTORIALS:
 		Run.tutorials_seen[id] = not id in ["intro", "suspicion", "fuse"]
 	day = new_day(30, 2)
@@ -933,7 +1035,6 @@ func test_tutorial() -> void:
 	tut._process(0.0)
 	check(tut.overlay.step_id == "suspicion" and get_tree().paused, "it shows once the card is dropped")
 	tut.overlay._on_next()
-	# the fuse burns during a drag, but the dropped card puts the kratt back to work
 	day.play_card(card_for(day, "straws"), day.spots["hay_pile"])
 	run_for(day, Balance.TRAVEL_SAME_MAP + Run.job_time("straws") + 0.1)
 	dragged = card_for(day, "mend")
@@ -953,7 +1054,6 @@ func test_tutorial() -> void:
 	tut.overlay._on_next()
 	await done(day)
 
-	# the first day with cows: the tip goes out to the pen on the farmstead
 	for id in Run.TUTORIALS:
 		Run.tutorials_seen[id] = id != "cows"
 	Run.new_run(27)
@@ -972,7 +1072,6 @@ func test_tutorial() -> void:
 	check(not get_tree().paused and Run.is_tutorial_seen("cows"), "and goes after OK")
 	await done(day)
 
-	# the pastor's tips: only those are left to see
 	for id in Run.TUTORIALS:
 		Run.tutorials_seen[id] = not id.begins_with("pastor")
 	day = new_day(26, 2)
@@ -1028,7 +1127,6 @@ func test_tutorial() -> void:
 	esc.pressed = true
 	title._unhandled_input(esc)
 	check(not title.overlay.visible, "and Esc closes them")
-	# a settings file from an older version that skipped the tutorial doesn't turn it off
 	var old := ConfigFile.new()
 	for id in Run.TUTORIALS:
 		old.set_value("tutorials_seen", id, true)
@@ -1084,7 +1182,6 @@ func test_dawn() -> void:
 	check(dawn.is_over() and not get_tree().paused, "a click skips it")
 	await done(day)
 
-	# day 1 opens with the kratt being made instead
 	day = new_day(35, 1)
 	var forge = day.play_dawn()
 	await get_tree().process_frame
@@ -1185,3 +1282,104 @@ func test_map_art() -> void:
 	run_for(day, Balance.FIELD_REGROW)
 	check(field.state == "", "until it's ripe again")
 	await done(day)
+
+
+func test_sounds() -> void:
+	print("sound effects")
+	var missing := []
+	for id in Sfx.SOUNDS.keys() + Sfx.LOOPS:
+		for path in Sfx.paths(id):
+			if not ResourceLoader.exists(path):
+				missing.append(path)
+	check(missing.is_empty(), "every sound file is there: %d sounds and %d loops%s" % [Sfx.SOUNDS.size(), Sfx.LOOPS.size(),
+		"" if missing.is_empty() else ", missing " + str(missing)])
+	var loops_ok := true
+	for id in Sfx.LOOPS:
+		var loop: AudioStream = Sfx.stream(id)
+		loops_ok = loops_ok and loop is AudioStreamOggVorbis and loop.loop and loop.get_length() > 3.0
+	check(loops_ok, "the ambience, fuse, heartbeat and dread loops load and repeat")
+	var sting: AudioStream = Sfx.stream("seen_sting")
+	check(sting != null and sting.get_length() > 2.0, "the one-shots load too")
+
+	var used := {}
+	var calls := RegEx.create_from_string("play(?:\\.bind)?\\(\"([a-z_]+)\"(?: if .*? else \"([a-z_]+)\")?")
+	var steps := RegEx.create_from_string("step_sound :?= \"([a-z_]+)\"")
+	for file in DirAccess.get_files_at("res://scripts"):
+		if not file.ends_with(".gd"):
+			continue
+		var text := FileAccess.get_file_as_string("res://scripts/" + file)
+		for found in calls.search_all(text) + steps.search_all(text):
+			for i in range(1, found.get_group_count() + 1):
+				if found.get_string(i) != "":
+					used[found.get_string(i)] = true
+	for row in load("res://scripts/day_audio.gd").get_script_constant_map()["WORK"].values():
+		used[row[0]] = true
+	var forge = load("res://scripts/forging_stage.gd").new()
+	for cue in forge.cues():
+		used[cue[1]] = true
+	forge.free()
+	var stage = load("res://scripts/ladder_stage.gd").new()
+	stage.loaves = 5
+	stage.loaves_needed = 8
+	for won in [true, false]:
+		stage.success = won
+		for cue in stage.sound_plan():
+			used[cue[1]] = true
+	stage.free()
+	var unknown := []
+	for id in used:
+		if not Sfx.SOUNDS.has(id):
+			unknown.append(id)
+	var unused := []
+	for id in Sfx.SOUNDS:
+		if not used.has(id):
+			unused.append(id)
+	check(unknown.is_empty(), "the game only asks for sounds that exist%s" % ("" if unknown.is_empty() else ": " + str(unknown)))
+	check(unused.is_empty(), "every sound is used somewhere%s" % ("" if unused.is_empty() else ": " + str(unused)))
+
+	var day := new_day(41)
+	var audio: Node = day.get_node_or_null("DayAudio")
+	check(audio != null, "each day has its own sound node for work, the fuse, the heartbeat and the pastor's dread")
+	Sfx.heard.clear()
+	day.visit_time = 9999.0
+	day.play_card(card_for(day, "chop"), day.spots["woodpile"])
+	run_for(day, Balance.TRAVEL_OTHER_MAP + Run.job_time("chop") + 0.5)
+	check(Sfx.heard.has("card_place") and Sfx.heard.has("coins") and Sfx.heard.has("map_switch") == false,
+		"playing a card and getting paid for the job make sounds")
+	Sfx.heard.clear()
+	audio.work_tick("chop", 0.0, true)
+	audio.work_tick("chop", TAU * 1.01, true)
+	audio.work_tick("milk", 0.0, true)
+	audio.work_tick("milk", PI * 1.01, true)
+	audio.twitch_tick(0.0, 1.0, true)
+	audio.twitch_tick(1.0, 1.0, false)
+	check(Sfx.heard.count("work_chop") == 1 and Sfx.heard.count("work_milk") == 1 and Sfx.heard.has("kratt_twitch"),
+		"each swing of the kratt's work makes a sound, and an idle kratt creaks")
+	Sfx.heard.clear()
+	day.pastor_arrives()
+	check(Sfx.heard.has("pastor_steps") and Sfx.heard.has("seen_sting") and Sfx.heard.has("map_switch"),
+		"the pastor's footsteps, and a sting when he sees the kratt")
+	day.choose_option(1)
+	day.pastor_leaves()
+	check(Sfx.heard.has("pages") and Sfx.heard.has("pastor_leaves"), "the sermon turns pages and he walks off")
+	Sfx.heard.clear()
+	day.rampage()
+	day.end_day()
+	check(Sfx.heard.has("rampage") and Sfx.heard.has("dusk_bell"), "a rampage crashes and the evening bell tolls")
+	await done(day)
+
+	day = new_day(42)
+	Sfx.heard.clear()
+	day.add_suspicion(Balance.SUSPICION_LIMIT, "")
+	check(Sfx.heard.has("torches"), "the torches ending has its own sound")
+	await done(day)
+
+	Run.new_run(43)
+	Run.coins = 60
+	var market = load("res://scenes/market.tscn").instantiate()
+	add_child(market)
+	await get_tree().process_frame
+	Sfx.heard.clear()
+	market.buy_cows()
+	check(Sfx.heard.has("coins") and Sfx.heard.has("cowbell"), "buying the cows clinks coins and rings a cowbell")
+	await done(market)

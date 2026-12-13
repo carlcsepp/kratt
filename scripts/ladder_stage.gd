@@ -1,13 +1,4 @@
 extends Control
-## The last night, drawn. The loaves you baked become a ladder of bread up to the sky, rung by
-## rung, and the kratt climbs it. With every loaf the ladder needs, it reaches the moon: the kratt
-## blazes up at the top and falls across the sky like a star, behind the trees. With too few, the
-## ladder stops short (the missing rungs show as ghosts), and the kratt climbs back down and goes
-## looking for work, while the dark closes in on its glowing eye.
-## Everything follows from `t`, the time since the order, so skipping just jumps `t` to the end.
-## Positions are on the farm picture: this node sits in ladder_night's World, which the camera
-## moves, and y goes below 0 above the picture's top edge. The bread is drawn like the game's
-## props, ink outlines over muted colours; the climber is the same kratt as in the day.
 
 const KrattScene = preload("res://scenes/kratt.tscn")
 
@@ -20,42 +11,44 @@ const ORANGE := Color(0.91, 0.38, 0.08)
 const EMBER := Color(1.0, 0.74, 0.38)
 const FIRELIGHT := Color(1.0, 0.7, 0.4)
 
-const BASE := Vector2(880, 640)        # the foot of the ladder
-const RAIL_GAP := 84.0                 # between the two rails
-const SPACING := 48.0                  # between rungs
-const FIRST := 34.0                    # the lowest rung, above the ground
-const STAND := Vector2(790, 640)       # where the kratt waits for the order
-const HEAP := Vector2(968, 642)        # your loaves, waiting on the ground
-const HOUSE_SIDE := 620.0              # where it walks after coming down with no more work
-const FOCUS := 300.0                   # the camera keeps the climbing kratt's feet this far down the screen
-const LANDING := Vector2(360, 462)     # where the falling star goes down behind the trees
+const BASE := Vector2(880, 640)
+const RAIL_GAP := 84.0
+const SPACING := 48.0
+const FIRST := 34.0
+const STAND := Vector2(790, 640)
+const HEAP := Vector2(968, 642)
+const HOUSE_SIDE := 620.0
+const FOCUS := 300.0
+const LANDING := Vector2(360, 462)
 
-const BUILD_EACH := 0.15               # seconds per rung going up
-const POP := 0.22                      # a rung pops into place
-const GHOSTS_IN := 0.8                 # the missing rungs fade in
-const WALK := 0.7                      # over to the ladder
+const BUILD_EACH := 0.15
+const POP := 0.22
+const GHOSTS_IN := 0.8
+const WALK := 0.7
 const CLIMB_EACH := 0.25
 const AT_TOP := 0.5
-const BLAZE := 1.1                     # it heats up at the top
-const FALL := 3.6                      # the falling star crosses the sky
+const BLAZE := 1.1
+const FALL := 3.6
 const AFTER_FALL := 1.6
-const REACH := 1.5                     # it reaches for rungs that aren't there
+const REACH := 1.5
 const DOWN_EACH := 0.15
-const PROWL := 2.4                     # it walks off towards the house
-const CLOSE := 2.2                     # the dark closes in
+const PROWL := 2.4
+const CLOSE := 2.2
 const AFTER_CLOSE := 0.6
 const SPARKS := 80
 const TAIL := 36
 
-var loaves := 0            # bread the player has
+var loaves := 0
 var loaves_needed := 18
 var success := false
 var playing := false
 var finished := false
 var t := 0.0
 var kratt: Control = null
-var fire: Control = null   # the flames, drawn with their light added on top of the night
-var glow_texture: GradientTexture2D   # a soft round light, for the flames (and the eye in the dark)
+var fire: Control = null
+var glow_texture: GradientTexture2D
+var _cues: Array = []
+var _sounds: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -88,24 +81,32 @@ func start() -> void:
 	playing = true
 	finished = false
 	t = 0.0
+	_cues = sound_plan()
+	_sounds.clear()
 	_refresh()
 
 
 func step(delta: float) -> void:
 	if not playing:
 		return
+	var before := t
 	t += delta
+	for cue in _cues:
+		if cue[0] >= before and cue[0] < t:
+			_sounds.append(Sfx.play(cue[1]))
 	if t >= end_time():
 		finished = true
 	_refresh()
 
 
-## Jumps to the end.
 func skip() -> void:
 	if not playing:
 		return
 	t = maxf(t, end_time())
 	finished = true
+	for sound in _sounds:
+		Sfx.stop(sound, 0.4)
+	_sounds.clear()
 	_refresh()
 
 
@@ -120,9 +121,8 @@ func _refresh() -> void:
 		fire.queue_redraw()
 
 
-# ---------------- the plan: rungs and times ----------------
+# --- the plan: rungs and times ---
 
-## Rungs in the ladder: all of them with enough bread, otherwise one per loaf.
 func built() -> int:
 	return loaves_needed if success else clampi(loaves, 0, loaves_needed)
 
@@ -131,7 +131,6 @@ func rung_y(i: int) -> float:
 	return BASE.y - FIRST - i * SPACING
 
 
-## Where the kratt stands at the top: the highest rung, or the ground if there are none.
 func top_y() -> float:
 	return rung_y(built() - 1) if built() > 0 else BASE.y
 
@@ -159,6 +158,27 @@ func end_time() -> float:
 	return _times()["end"]
 
 
+func sound_plan() -> Array:
+	var d := _times()
+	var n := built()
+	var plan: Array = []
+	for i in n:
+		plan.append([i * BUILD_EACH, "loaf_place"])
+		plan.append([d["climb"] + i * CLIMB_EACH, "climb_creak"])
+	if success:
+		plan.append([d["blaze"], "blaze"])
+		plan.append([d["ignite"], "fireball"])
+		plan.append([d["ignite"] + 0.25, "falling_star"])
+	else:
+		plan.append([d["build_end"], "ghost_rungs"])
+		plan.append([d["blaze"], "kratt_twitch"])
+		plan.append([d["blaze"] + 0.5, "kratt_twitch"])
+		for i in n:
+			plan.append([d["down"] + i * DOWN_EACH, "climb_creak"])
+		plan.append([d["close"] - 0.25, "iris_close"])
+	return plan
+
+
 static func _ease(x: float) -> float:
 	x = clampf(x, 0.0, 1.0)
 	return x * x * (3.0 - 2.0 * x)
@@ -168,7 +188,7 @@ static func _rand(n: int) -> float:
 	return fposmod(sin(float(n) * 12.9898) * 43758.5453, 1.0)
 
 
-# ---------------- where things are at time t ----------------
+# --- where things are at time t ---
 
 func kratt_feet() -> Vector2:
 	var d := _times()
@@ -184,7 +204,7 @@ func kratt_feet() -> Vector2:
 	if t < d["down"]:
 		var hop := 0.0
 		var r: float = t - d["blaze"]
-		if r > 0.0 and r < 0.8:                   # two little jumps for the next rung
+		if r > 0.0 and r < 0.8:
 			hop = -10.0 * absf(sin(r / 0.4 * PI))
 		return Vector2(BASE.x, top_y() + hop)
 	if t < d["bottom"]:
@@ -193,7 +213,6 @@ func kratt_feet() -> Vector2:
 	return Vector2(lerpf(BASE.x, HOUSE_SIDE, _ease((t - d["bottom"]) / PROWL)), BASE.y)
 
 
-## World y at the top of the screen: 0 shows the farm, less looks up the ladder.
 func camera() -> float:
 	if not playing:
 		return 0.0
@@ -205,7 +224,7 @@ func camera() -> float:
 
 
 func _fall_u(k: float) -> float:
-	return pow(clampf(k, 0.0, 1.0), 1.55)     # slow at first, falling faster and faster
+	return pow(clampf(k, 0.0, 1.0), 1.55)
 
 
 func _fire_point(u: float) -> Vector2:
@@ -215,10 +234,9 @@ func _fire_point(u: float) -> Vector2:
 
 
 func _horizon_fade(p: Vector2) -> float:
-	return 1.0 - smoothstep(432.0, 470.0, p.y)  # it goes down behind the trees and the fog
+	return 1.0 - smoothstep(432.0, 470.0, p.y)
 
 
-## 0..1: firelight on the night, from the kratt blazing up to the star going down.
 func flash() -> float:
 	if not (playing and success):
 		return 0.0
@@ -233,7 +251,6 @@ func flash() -> float:
 	return 0.3 * (1.0 - clampf((e - FALL) / AFTER_FALL, 0.0, 1.0))
 
 
-## World position the firelight comes from.
 func flash_point() -> Vector2:
 	if not (playing and success):
 		return Vector2(BASE.x, top_y() - 52.0)
@@ -243,14 +260,12 @@ func flash_point() -> Vector2:
 	return _fire_point(_fall_u((t - d["ignite"]) / FALL))
 
 
-## 0..1: how far the dark has closed in on the kratt (only when the ladder was too short).
 func darkness() -> float:
 	if not playing or success:
 		return 0.0
 	return _ease((t - _times()["close"]) / CLOSE)
 
 
-## World position of the kratt's glowing eye.
 func eye_point() -> Vector2:
 	if kratt == null:
 		return BASE
@@ -265,15 +280,16 @@ func _update_kratt() -> void:
 		return
 	var d := _times()
 	kratt.position = kratt_feet() - Vector2(kratt.size.x * 0.5, kratt.size.y)
+	var walking: bool = not playing or t < d["climb"] or (not success and t >= d["bottom"])
+	kratt.step_sound = "kratt_step" if walking else ""
 	kratt.visible = not (playing and success and t >= d["ignite"])
 	var blazing: bool = playing and t >= d["blaze"]
 	kratt.burning = blazing
 	kratt.heat = 1.0 if blazing else 0.3
 
 
-# ---------------- drawing ----------------
+# --- drawing ---
 
-## Colours under the moon: darker and greyer, and warm again in firelight.
 func _lit(c: Color, light: float) -> Color:
 	var grey := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
 	var moonlit := Color(grey, grey * 0.95, grey * 0.86).lerp(c, 0.5) * 0.68
@@ -285,7 +301,6 @@ func _draw() -> void:
 	var n := built()
 	var light := flash() * 0.8
 	var placed := clampf(t / BUILD_EACH, 0.0, float(n)) if playing else 0.0
-	# your loaves on the ground, used up as the ladder goes up
 	var heap := mini(loaves, 9)
 	var left := heap
 	if playing:
@@ -293,25 +308,22 @@ func _draw() -> void:
 	_draw_heap(left, light)
 	if not playing:
 		return
-	# the missing rungs, faint, all the way up to where the ladder should have reached
 	if not success:
 		var show := clampf((t - _times()["build_end"]) / GHOSTS_IN, 0.0, 1.0)
 		if show > 0.0:
 			_draw_ghosts(n, show)
 	if placed <= 0.0:
 		return
-	# two braided loaves for rails, growing with the rungs
 	var rail_top := BASE.y - FIRST - (placed - 1.0) * SPACING - 24.0
 	rail_top = minf(rail_top, BASE.y - 14.0)
 	for side in [-1.0, 1.0]:
 		_draw_rail(BASE.x + side * RAIL_GAP * 0.5, BASE.y + 4.0, rail_top, side, light)
-	# loaves for rungs, each popping into place
 	for i in n:
 		var p := clampf((t - i * BUILD_EACH) / POP, 0.0, 1.0)
 		if p <= 0.0:
 			break
 		var x := p - 1.0
-		var pop := 1.0 + 2.70158 * x * x * x + 1.70158 * x * x     # overshoots a little, then settles
+		var pop := 1.0 + 2.70158 * x * x * x + 1.70158 * x * x
 		_draw_rung(i, pop, light)
 
 
@@ -326,7 +338,6 @@ func _draw_rail(x: float, bottom: float, top: float, side: float, light: float) 
 		i += 1
 
 
-## A knot of dough in the braided rails.
 func _blob(c: Vector2, radius: Vector2, angle: float, color: Color) -> void:
 	var pts := PackedVector2Array()
 	for k in 14:
@@ -345,7 +356,6 @@ func _draw_rung(i: int, scale: float, light: float) -> void:
 	_draw_loaf(center, (RAIL_GAP * 0.5 + 9.0 + wob * 6.0) * scale, 10.5 * scale, (_rand(i * 7 + 5) - 0.5) * 0.08, i, light)
 
 
-## A loaf of rye bread: domed on top, scored three times, moonlight along its back.
 func _draw_loaf(c: Vector2, half_w: float, half_h: float, tilt: float, index: int, light: float) -> void:
 	if half_w < 1.0:
 		return
@@ -400,7 +410,7 @@ func _draw_ghosts(n: int, show: float) -> void:
 			var ang := TAU * k / 24.0
 			var s := sin(ang)
 			pts.append(c + Vector2(cos(ang) * (RAIL_GAP * 0.5 + 9.0), s * 10.5 * (1.2 if s < 0.0 else 0.75)))
-		for k in range(0, 24, 2):                 # dashed: an outline of bread that isn't there
+		for k in range(0, 24, 2):
 			draw_line(pts[k], pts[k + 1], Color(GHOST, a), 1.4, true)
 
 
@@ -409,18 +419,18 @@ func _draw_fire() -> void:
 		return
 	var d := _times()
 	var chest := Vector2(BASE.x, top_y() - 52.0)
-	if t >= d["blaze"] and t < d["ignite"]:        # heating up at the top
+	if t >= d["blaze"] and t < d["ignite"]:
 		var h: float = (t - d["blaze"]) / BLAZE
 		_light(chest, 40.0 + 70.0 * h, Color(ORANGE, 0.2 + 0.4 * h * h))
 	if t < d["ignite"]:
 		return
 	var e: float = t - d["ignite"]
-	if e < 0.8:                                    # it bursts into flame
+	if e < 0.8:
 		var b := e / 0.8
 		_light(chest, 70.0 + 330.0 * b, Color(ORANGE, 0.95 * (1.0 - b) * (1.0 - b)))
 		_light(chest, 30.0 + 90.0 * b, Color(EMBER, 1.0 - b))
 	var k := e / FALL
-	for j in SPARKS:                               # sparks shed along the way, falling and dying
+	for j in SPARKS:
 		var k0 := float(j) / SPARKS * 0.95
 		var age := e - k0 * FALL
 		var life := 0.5 + 0.9 * _rand(j * 3 + 3)
@@ -432,7 +442,7 @@ func _draw_fire() -> void:
 		var f := (1.0 - age / life) * _horizon_fade(p)
 		fire.draw_circle(p, 0.9 + 1.0 * f, Color(EMBER.lerp(ORANGE, 1.0 - f), 0.9 * f), true, -1.0, true)
 	_draw_tail(minf(k, 1.0 + TAIL * 0.011))
-	if k <= 1.0:                                   # the star itself
+	if k <= 1.0:
 		var p := _fire_point(_fall_u(k))
 		var f := _horizon_fade(p)
 		var flick := 1.0 + 0.1 * sin(t * 31.0) + 0.07 * sin(t * 17.0)
@@ -440,18 +450,16 @@ func _draw_fire() -> void:
 		_light(p, 34.0 * flick, Color(ORANGE, 0.9 * f))
 		_light(p, 14.0, Color(EMBER, f))
 		fire.draw_circle(p, 3.6, Color(1.0, 0.95, 0.85, f), true, -1.0, true)
-	else:                                          # gone down far off: a glow behind the trees
+	else:
 		var g := clampf((e - FALL) / AFTER_FALL, 0.0, 1.0)
 		_light(LANDING + Vector2(0.0, -6.0), 190.0, Color(ORANGE, 0.42 * (1.0 - g) * minf(1.0, (e - FALL) * 6.0)))
 
 
-## A soft round light (the flames draw with their light added to the night).
 func _light(at: Vector2, radius: float, color: Color) -> void:
 	if color.a > 0.002:
 		fire.draw_texture_rect(glow_texture, Rect2(at - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, color)
 
 
-## The falling star's tail: a ribbon that thins and fades behind it, with a soft glow along it.
 func _draw_tail(k: float) -> void:
 	var pts: Array[Vector2] = []
 	for i in TAIL + 1:

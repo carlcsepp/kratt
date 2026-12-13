@@ -151,7 +151,7 @@ text = "- Drag task cards onto the places they name, in the barn or on the farms
 - It gets faster at every job it repeats, so it needs more and more work.
 - With nothing to do, its idle fuse burns. When it runs out, the kratt smashes the work spot it stands at. The third rampage kills you.
 - From day 2 the pastor visits once a day. Hide the kratt: send it to the forest or disguise it.
-- Pay the rent each evening. After day 5, build the ladder of bread. Hold Shift to speed up the day."
+- Save up coins for the manor lord and bread for the ladder: both are due at the end of day 5. Hold Shift to speed up the day."
 autowrap_mode = 3
 
 [node name="CloseButton" type="Button" parent="HowToOverlay/Panel/Box" unique_id=227568221]

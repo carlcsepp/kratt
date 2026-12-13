@@ -1,6 +1,4 @@
 extends Node
-## Saves screenshots of the main screens (needs a window, so no --headless):
-##   godot --path . res://tests/screenshot_tour.tscn -- out=/path/to/folder
 
 const Balance = preload("res://scripts/balance.gd")
 const CardScene = preload("res://scenes/card.tscn")
@@ -30,7 +28,7 @@ func _ready() -> void:
 	day.play_card(card_for(day, "mend"), day.spots["workbench"])
 	for i in 50:
 		day.step(0.1)
-	day.show_banner("Day %d of %d. Rent in the evening: %d coins. Keep the kratt busy!" % [Run.day, Balance.DAYS, Run.rent_today()])
+	day.show_banner("Day %d of %d. %d coins due on day %d. Keep the kratt busy!" % [Run.day, Balance.DAYS, Run.coin_quota(), Balance.DAYS])
 	await shot("2_barn")
 
 	day.visit_time = day.elapsed + 3.0
@@ -43,7 +41,6 @@ func _ready() -> void:
 	for i in 25:
 		day.step(0.1)
 	day.toggle_disguise()
-	# staged numbers so the evening panel reads like a played day
 	Run.coins = 38
 	Run.bread = 3
 	Run.suspicion = 2
@@ -78,7 +75,6 @@ func _ready() -> void:
 	add_child(end)
 	await shot("7_end")
 
-	# the dawn before day 2, with the sun up and the title showing
 	Run.new_run(3)
 	Run.day = 2
 	day = load("res://scenes/day.tscn").instantiate()

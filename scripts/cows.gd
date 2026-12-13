@@ -1,18 +1,13 @@
 extends Control
-## The cows in their pen on the farmstead, once you have bought them at the night market. They
-## stand about swishing their tails and now and then put their heads down to graze; while the kratt
-## feeds them, both eat. They are drawn from part pictures (art/folk/cows/) so that the heads and
-## the tails can move; the pen is the work spot's own picture. Sits over the spot, the same size.
 
-const BOX_WIDTH := 260.0                 # the cow's own drawing box (art/folk/cows/*: 300 x 200 with
-const PART_OFFSET := Vector2(20, 10)     # the box 20 in and 10 down), at twice the size it shows
-const HEAD_PIVOT := Vector2(62, 58)      # in the box: where the neck turns...
-const TAIL_PIVOT := Vector2(220, 52)     # ...and where the tail hangs from
+const BOX_WIDTH := 260.0
+const PART_OFFSET := Vector2(20, 10)
+const HEAD_PIVOT := Vector2(62, 58)
+const TAIL_PIVOT := Vector2(220, 52)
 const SIZE := 0.5
 
-@export var parts := {}                  # "brown_body", "brown_head", ..., "patched_tail" -> Texture2D
+@export var parts := {}
 
-## Each cow: its box's top left on the pen, whether it faces right, how often it grazes.
 var cows := [
 	{"coat": "brown", "at": Vector2(150, 26), "flip": false, "every": 7.0, "phase": 1.5},
 	{"coat": "patched", "at": Vector2(260, 26), "flip": true, "every": 9.5, "phase": 5.0},
@@ -31,7 +26,6 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## 0..1: how far down the cow has its head (grazing, or eating while the kratt feeds them).
 func grazing(cow: Dictionary) -> float:
 	if _being_fed():
 		return 1.0
@@ -67,7 +61,6 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## Draws one part picture of a cow, turned by `angle` round `pivot` (in the cow's box).
 func _part(name: String, base: Transform2D, angle: float, pivot: Vector2, tint: Color) -> void:
 	var texture: Texture2D = parts.get(name)
 	if texture == null:

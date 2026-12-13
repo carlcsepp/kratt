@@ -1,10 +1,8 @@
 extends Control
-## A ribbon banner like the one with the name on each task card (card.gd): notched ends, a soft
-## shadow, a light edge along the top and an ink outline. A label on top of it carries the words.
 
 const INK := Color(0.07, 0.05, 0.035)
 const RIBBON := Color(0.8, 0.69, 0.5)
-const NOTCH := 7.0              # how deep the notches in the ends are
+const NOTCH := 7.0
 
 
 func _ready() -> void:

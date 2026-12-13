@@ -1,29 +1,17 @@
 extends Node
-## The tutorial on the day screen. Day 1 opens with the kratt, the two ways to lose it (rampages
-## and suspicion, the burst and the eye in the top bar) and one card to play. After that it explains
-## each thing when it first matters: a short tip comes up the first time something happens: the
-## clock starts, the kratt's orders are full, it learns a job, its fuse burns, a rampage,
-## suspicion, mown rye, bread, the first day with the cows, the pastor coming and waiting for an answer.
-## The game is paused while a tip is on screen (tutorial_overlay.gd does that) and goes on when
-## the player presses OK. Only "drag this card there" lets the game run, so the card can be played.
-## Every tip is shown once and remembered between runs (Run.tutorials_seen), so one that never
-## came up keeps waiting for its moment. The day creates this node (day.start_tutorial); it only
-## reads the day and listens to its signals.
 
 const Balance = preload("res://scripts/balance.gd")
 const OverlayScene = preload("res://scenes/tutorial_overlay.tscn")
 
-## The tips, besides the "intro" that opens day 1.
 const TIPS := ["clock", "queue", "learned", "fuse", "rampage", "suspicion", "rye", "bread", "cows", "pastor_coming", "pastor_answer"]
-const TIP_DIM := 0.5            # how dark the game gets around a tip
+const TIP_DIM := 0.5
 
 var day: Node
 var overlay: CanvasLayer
-var stage := ""                 # "intro" -> "first_card" -> "tips"; "done" when skipped or the day is over
-var queue: Array = []           # tips waiting for the one on screen to close: {"id", "targets", "text", "still"}
+var stage := ""
+var queue: Array = []
 
 
-## True if the day should start the tutorial: some part of it hasn't been seen yet.
 static func wanted() -> bool:
 	if Run.day == 1 and Run.tutorial_wanted("intro"):
 		return true
@@ -62,8 +50,6 @@ func start(day_node: Node) -> void:
 		_cows_tip()
 
 
-## The first day the cows are in their pen: what they are for. The day opens in the barn, so the
-## tip goes out to the farmstead first, where the pen is.
 func _cows_tip() -> void:
 	if Run.cows:
 		tip("cows", [day.spots["cow_pen"], day.get_node("Bottom/DeckPanel/Cows")],
@@ -71,8 +57,6 @@ func _cows_tip() -> void:
 			Callable(), Callable(day, "show_map").bind("farm"))
 
 
-## The card the intro asks for: a barn job if there is one (the barn is on screen), never a theft.
-## It looks from left to right along the fan, which stays put when a card is drawn on top.
 func example_card() -> Node:
 	var fallback: Node = null
 	var cards: Array = day.hand_box.cards()
@@ -96,7 +80,7 @@ func _on_intro_finished(skipped: bool) -> void:
 	var card := example_card()
 	var spot_id: String = Balance.JOBS[card.job]["spot"]
 	day.show_map(Balance.SPOTS[spot_id]["map"])
-	day.hand_box.feature(card)   # on top of its neighbours in the fan, so it is all lit up
+	day.hand_box.feature(card)
 	overlay.show_step([card, day.spots[spot_id]],
 		"Task cards are jobs for the kratt. Drag %s onto the %s." % [
 			Balance.JOBS[card.job]["title"], Balance.SPOTS[spot_id]["name"].to_lower()],
@@ -118,7 +102,7 @@ func _on_card_played(_job: String) -> void:
 		day.hand_box.feature(null)
 	if day.played.size() == 1:
 		tip("clock", [[day.day_label, day.clock_label], day.coins_label],
-			"The clock is running. By evening you need %d coins for the rent." % Run.rent_today())
+			"The clock is running. Save up %d coins for the manor lord by the evening of day %d." % [Run.coin_quota(), Balance.DAYS])
 	if day.order_count() >= Balance.QUEUE_MAX:
 		tip("queue", [day.get_node("Bottom/KrattPanel/Slots")],
 			"The kratt holds %d orders at most. Hold Shift to speed up while it works." % Balance.QUEUE_MAX)
@@ -165,9 +149,6 @@ func _on_pastor_arrived() -> void:
 		"Answer him before his patience runs out. He watches until he leaves, so keep the kratt out of sight.")
 
 
-## Queues a tip that hasn't been seen yet. It shows right away, or when the one on screen closes.
-## `still` (optional) says whether it is still true by then; if not, it waits for the next time.
-## `enter` (optional) runs just before it shows, e.g. to go to the screen its targets are on.
 func tip(id: String, targets: Array, text: String, still := Callable(), enter := Callable()) -> void:
 	if stage != "tips" or Run.is_tutorial_seen(id):
 		return
@@ -182,7 +163,7 @@ func _show_next_tip() -> void:
 	if stage != "tips" or overlay.is_showing() or not day.running:
 		return
 	if get_viewport().gui_is_dragging():
-		return   # not in the middle of a drag: _process tries again once the card is dropped
+		return
 	while not queue.is_empty():
 		var next: Dictionary = queue.pop_front()
 		var still: Callable = next["still"]
@@ -200,14 +181,12 @@ func _process(_delta: float) -> void:
 	if day == null or stage == "done":
 		return
 	if not day.running:
-		# evening, or the run is over: nothing more to explain today
 		stage = "done"
 		queue.clear()
 		overlay.hide_step()
 		return
 	if stage != "tips":
 		return
-	# the first time the fuse really burns
 	if day.day_started and not day.is_working() and day.fuse < Run.fuse_today() - 0.5:
 		tip("fuse", [[day.get_node("Bottom/KrattPanel/FuseTitle"), day.fuse_bar, day.fuse_label]],
 			"The kratt isn't working, so its idle fuse is burning. If it burns out, the kratt goes on a rampage!",

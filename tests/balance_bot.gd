@@ -1,18 +1,10 @@
 extends Node
-## Plays whole runs with a simple strategy, to see how the numbers in balance.gd play out.
-##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20
-##   godot --headless --path . res://tests/balance_bot.tscn -- runs=20 sloppy=0.3
-## With sloppy=X the bot forgets to hide the kratt from the pastor on that share of his visits.
-## The bot keeps the queue full (but keeps a place for the bread's next step while bread is under
-## way), disguises the kratt before the pastor comes,
-## bribes, talks or makes an excuse, and buys charms (and the cows, early on) at the market.
-## A real player can do better (or worse).
 
 const Balance = preload("res://scripts/balance.gd")
 
 var runs := 10
-var sloppy := 0.0          # chance per visit that the bot forgets to hide the kratt
-var forgot := false        # forgetting this visit
+var sloppy := 0.0
+var forgot := false
 var rng := RandomNumberGenerator.new()
 
 
@@ -79,14 +71,15 @@ func play_run(seed_value: int) -> Array:
 
 func score(day: Node, job: String) -> float:
 	var data: Dictionary = Balance.JOBS[job]
-	# once tonight's rent is safe, bread for the ladder counts for more than coins
-	var loaf := 4.0 if Run.coins >= Run.rent_today() else 1.5
+	var loaf := 4.0 if Run.coins >= coins_by_tonight() else 1.5
+	if Run.bread >= Run.ladder_bread() + 2:
+		loaf = 0.5
 	var value: float = data["coins"] + data["bread"] * loaf
 	var step: int = Balance.BREAD_CHAIN.find(job)
 	if step >= 0 and step == day.rye_step and step < Balance.BREAD_CHAIN.size() - 1:
-		value += 2.0 * loaf    # a step towards a Bake Bread card
+		value += 2.0 * loaf
 	if job == "feed" and Run.day < Balance.DAYS:
-		value += 12.0          # milk tomorrow
+		value += 12.0
 	if data["suspicion"] > 0 and Run.suspicion >= 2:
 		value -= 20.0
 	if not forgot and Balance.SPOTS[data["spot"]]["far"] and day.visit_state == "none" and day.visit_time - day.elapsed < 25.0:
@@ -98,12 +91,11 @@ func bot_turn(day: Node) -> void:
 	if day.visit_state == "none" and day.elapsed < 1.0:
 		forgot = false
 	if day.visit_state == "coming" and day.elapsed < day.visit_time - Balance.VISIT_WARNING + 0.15:
-		forgot = rng.randf() < sloppy      # decided once, when the warning comes
+		forgot = rng.randf() < sloppy
 	if not forgot and day.visit_state == "coming" and not day.disguised and not day.kratt_hidden() and day.elapsed >= day.visit_time - 2.5:
 		day.toggle_disguise()
 	if day.visit_state == "here":
 		if day.visit_leave < 0.0:
-			# the long sermon is only safe while the kratt stays away for longer than he talks
 			var away_for := 0.0
 			if day.kratt_hidden() and not day.disguised and not day.current.is_empty():
 				away_for = day.current["dur"] - day.current["work_t"]
@@ -121,7 +113,6 @@ func bot_turn(day: Node) -> void:
 		return
 	if day.disguised and day.visit_state == "gone":
 		day.toggle_disguise()
-	# while bread is under way, the last place in the queue is kept for the next step's card
 	var bread_on: bool = day.rye_step > 0 or day._doing(Balance.BREAD_CHAIN[0])
 	for attempt in 3:
 		if day.order_count() >= Balance.QUEUE_MAX:
@@ -145,13 +136,17 @@ func bot_turn(day: Node) -> void:
 		day.play_card(best, day.spots[Balance.JOBS[best.job]["spot"]])
 
 
+func coins_by_tonight() -> int:
+	return Run.coin_quota() * Run.day / Balance.DAYS
+
+
 func bot_market(market: Node) -> void:
-	# the cows pay back in a day or two of milk, so only early on, and not with the rent at risk
+	var keep := Run.coin_quota() * (Run.day + 1) / Balance.DAYS
 	if not Run.cows and Run.day <= 2 and Run.coins >= Balance.COW_PRICE + 4:
 		market.buy_cows()
 	for i in market.charm_offers.size():
 		var id: String = market.charm_offers[i]["id"]
 		if id == "testimony" and Run.suspicion < 2:
 			continue
-		if Run.coins >= Balance.CHARM_PRICE and id in ["rowan", "nail", "horseshoe", "salt", "testimony"]:
+		if Run.coins - Balance.charm_price(id) >= keep and id in ["rowan", "nail", "horseshoe", "salt", "testimony"]:
 			market.buy_charm(i)

@@ -1,11 +1,4 @@
 extends Control
-## The last night: give the kratt the one job it can never finish, a ladder of bread up to the sky.
-## It opens like the dawn, out of black onto the farm at night with a title card. You give the
-## order, and the rest plays by itself: the ladder goes up out of your loaves and the view rises
-## with the climbing kratt. With enough bread it reaches the moon and burns up like a falling star;
-## without, it comes back down and the dark closes in on its glowing eye.
-## ladder_stage.gd draws it and keeps the time; this script moves the camera, the sky and the words.
-## Once the order is given, a click, Space, Enter or Esc skips to the end.
 
 @onready var sky: ColorRect = $Sky
 @onready var world: Control = $World
@@ -28,6 +21,7 @@ var _leaving := false
 func _ready() -> void:
 	if Run.deck.is_empty():
 		Run.new_run()
+	Sfx.ambience("ladder")
 	var need := Run.ladder_bread()
 	text_label.text = "Tonight you give the kratt the one job it can never finish: a ladder of bread up to the sky."
 	count_label.text = "%d / %d loaves" % [Run.bread, need]
@@ -39,7 +33,6 @@ func _ready() -> void:
 	continue_button.visible = false
 	result_label.text = ""
 	_update_view()
-	# out of black onto the farm, then the words one after another
 	for node in [title_label, text_label, count_box, order_button]:
 		node.modulate.a = 0.0
 	black.modulate.a = 1.0
@@ -83,7 +76,6 @@ func _update_view() -> void:
 	eye_glow.queue_redraw()
 
 
-## In the dark at the end of the bad ending, only the kratt's eye is left burning.
 func _draw_eye_glow() -> void:
 	var dark: float = stage.darkness()
 	if dark <= 0.0:
@@ -103,7 +95,6 @@ func _show_ending() -> void:
 		result_label.text = "It burned out like a falling star. The farm is quiet now."
 	else:
 		result_label.text = "The bread ran out. The kratt came back down, looking for more work..."
-		# the ladder is lost in the dark, so the words can sit in the middle of the screen
 		result_label.position.x += 120.0
 		continue_button.position.x += 120.0
 	result_label.modulate.a = 0.0

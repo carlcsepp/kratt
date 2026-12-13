@@ -1,22 +1,16 @@
 extends TextureButton
-## A picture on the map that leads to the other screen: the barn on the farmstead, the door in
-## the barn. Click it to go there, or hover it while dragging a card. Only the drawn part of the
-## picture counts, and it lights up under the mouse.
-## While the player drags a card whose work spot is on the other screen, it shows the way: it
-## glows like a work spot that takes the card, and a tag under it says where it leads
-## (the day turns this on and off with set_hint()).
 
 const OutlineGlow = preload("res://scripts/outline_glow.gd")
 const FolkTheme = preload("res://ui/folk_theme.tres")
 
-@export var map_id := "barn"      # the screen it leads to
-@export var tag_text := ""        # shown under the picture while it shows the way
+@export var map_id := "barn"
+@export var tag_text := ""
 
-var day: Node = null              # set by the day scene
-var hint := false                 # showing the way: the dragged card's work spot is through here
+var day: Node = null
+var hint := false
 var _t := 0.0
 
-@onready var _glow := Control.new()   # draws the glow behind the picture
+@onready var _glow := Control.new()
 @onready var _tag := Label.new()
 
 
@@ -62,7 +56,6 @@ func _can_drop_data(_at_position: Vector2, _data: Variant) -> bool:
 	return false
 
 
-## Shows the way to the other screen (or stops).
 func set_hint(on: bool) -> void:
 	if on == hint:
 		return
@@ -81,10 +74,9 @@ func _process(delta: float) -> void:
 	_glow.queue_redraw()
 
 
-## The tag hangs just under the picture, kept inside the screen.
 func _place_tag() -> void:
 	_tag.reset_size()
-	var screen_left := -position.x                      # the map fills the screen's width
+	var screen_left := -position.x
 	var screen_right := screen_left + get_parent_area_size().x
 	var x := (size.x - _tag.size.x) * 0.5
 	_tag.position = Vector2(clampf(x, screen_left + 6.0, screen_right - _tag.size.x - 6.0), _tag_y()).round()

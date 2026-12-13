@@ -1,11 +1,4 @@
 extends Control
-## A task card in the hand, drawn like a small playing card in the game's folk style: a dark
-## wooden frame with nail heads, a parchment face, a picture of the work spot it sends the kratt
-## to, the job's name on a ribbon, how many seconds it takes on a wax seal (its colour says what
-## kind of job it is), whether it is in the barn, the yard or far off, what it pays and how good
-## the kratt already is at it.
-## Drag it onto the work spot in its picture to give the kratt an order. The hand (hand.gd) fans
-## the cards out and lifts the one under the mouse; it sets `lifted` so the card glows.
 
 const Balance = preload("res://scripts/balance.gd")
 
@@ -18,22 +11,22 @@ const RIBBON := Color(0.8, 0.69, 0.5)
 const PAPER_INK := Color(0.2, 0.13, 0.07)
 const CREAM := Color(0.97, 0.91, 0.79)
 const EMBER := Color(1.0, 0.6, 0.22)
-const WINDOW := Rect2(14, 15, 122, 90)      # the picture
-const SEAL := Vector2(23, 23)               # the wax seal with the time on it
+const WINDOW := Rect2(14, 15, 122, 90)
+const SEAL := Vector2(23, 23)
 const KIND_COLORS := {
 	"Chore": Color(0.45, 0.31, 0.16), "Bake": Color(0.66, 0.3, 0.09), "Busywork": Color(0.4, 0.38, 0.35),
 	"Far chore": Color(0.25, 0.36, 0.24), "Theft": Color(0.52, 0.08, 0.06),
 }
 
-@export var spot_art: Dictionary = {}       # work spot -> its picture (set in card.tscn)
-@export var job_art: Dictionary = {}        # job -> a picture of its own instead of its spot's
+@export var spot_art: Dictionary = {}
+@export var job_art: Dictionary = {}
 @export var coin_icon: Texture2D
 @export var bread_icon: Texture2D
 @export var eye_icon: Texture2D
 
 var job := ""
-var extra := false   # not from the deck (the cows' cards, the bread mown rye brings): used up when played
-var lifted := 0.0:                          # 0..1: the card under the mouse glows
+var extra := false
+var lifted := 0.0:
 	set(value):
 		if not is_equal_approx(value, lifted):
 			lifted = value
@@ -53,7 +46,7 @@ var _bevel := StyleBoxFlat.new()
 var _window := StyleBoxFlat.new()
 var _window_line := StyleBoxFlat.new()
 var _light: GradientTexture2D
-static var _thumbs := {}                    # picture -> a card-sized copy, made once
+static var _thumbs := {}
 
 
 func setup(job_id: String) -> void:
@@ -99,7 +92,6 @@ func _ready() -> void:
 	refresh()
 
 
-## Updates the card, e.g. after the kratt has learned the job and it got faster.
 func refresh() -> void:
 	if job == "" or not is_node_ready():
 		return
@@ -108,7 +100,7 @@ func refresh() -> void:
 	title_label.text = data["title"]
 	_fit(title_label, 17, 12, WINDOW.size.x)
 	where_label.text = _place(data["spot"])
-	time_label.text = "%.1f" % Run.job_time(job)   # seconds
+	time_label.text = "%.1f" % Run.job_time(job)
 	skill_label.text = "Kratt skill %d" % level
 	art.texture = _thumb(job_art.get(job, spot_art.get(data["spot"], null)))
 	_fill_rewards(data)
@@ -117,7 +109,6 @@ func refresh() -> void:
 	front.queue_redraw()
 
 
-## A card-sized copy of a work spot's picture: the big pictures look grainy when shrunk on the fly.
 static func _thumb(tex: Texture2D) -> Texture2D:
 	if tex == null:
 		return null
@@ -140,13 +131,11 @@ func kind_color() -> Color:
 	return KIND_COLORS.get(Balance.JOBS[job]["kind"], KIND_COLORS["Chore"]) if job != "" else KIND_COLORS["Chore"]
 
 
-## "Barn", "Yard" or "Far" (the picture shows which work spot)
 func _place(spot_id: String) -> String:
 	var spot: Dictionary = Balance.SPOTS[spot_id]
 	return "Far" if spot["far"] else ("Barn" if spot["map"] == "barn" else "Yard")
 
 
-## Shrinks a label's font until its text fits on one line.
 func _fit(label: Label, biggest: int, smallest: int, width: float) -> void:
 	var font := label.get_theme_font("font")
 	var font_size := biggest
@@ -166,7 +155,7 @@ func _fill_rewards(data: Dictionary) -> void:
 		parts.append([bread_icon, "+%d" % data["bread"], PAPER_INK])
 	if data["suspicion"] > 0:
 		parts.append([eye_icon, "+%d" % data["suspicion"], KIND_COLORS["Theft"]])
-	for part in parts:   # (none for busywork: it only keeps the kratt busy)
+	for part in parts:
 		var icon := TextureRect.new()
 		icon.texture = part[0]
 		icon.custom_minimum_size = Vector2(17, 17)
@@ -178,7 +167,7 @@ func _fill_rewards(data: Dictionary) -> void:
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if part[0] == bread_icon:
 			icon.pivot_offset = Vector2(8.5, 8.5)
-			icon.rotation = -PI / 4.0                   # the loaf leans, as in the top bar
+			icon.rotation = -PI / 4.0
 		var amount := Label.new()
 		amount.text = part[1]
 		amount.add_theme_font_size_override("font_size", 16)
@@ -189,36 +178,30 @@ func _fill_rewards(data: Dictionary) -> void:
 
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, SIZE)
-	# a shadow on the table, or a warm glow when the card is lifted
 	_frame.shadow_color = Color(0, 0, 0, 0.5).lerp(Color(EMBER, 0.55), lifted)
 	_frame.shadow_size = int(lerpf(7.0, 16.0, lifted))
 	_frame.shadow_offset = Vector2(2, 4).lerp(Vector2.ZERO, lifted)
 	draw_style_box(_frame, rect)
 	draw_style_box(_bevel, rect.grow(-4.0))
-	# nail heads in the corners the seal leaves free
 	for at in [Vector2(SIZE.x - 8.0, 8.0), Vector2(8.0, SIZE.y - 8.0), SIZE - Vector2(8.0, 8.0)]:
 		draw_circle(at, 2.4, INK, true, -1.0, true)
 		draw_circle(at + Vector2(-0.5, -0.5), 1.6, NAIL, true, -1.0, true)
 
 
-## The picture's backdrop, between the parchment and the picture (Art): dark, lit in the middle.
 func _draw_window() -> void:
 	window.draw_style_box(_window, WINDOW)
 	var glow := Rect2(WINDOW.get_center() - Vector2(70, 52), Vector2(140, 104))
 	window.draw_texture_rect(_light, glow, false, Color(0.62, 0.5, 0.36, 0.55))
 
 
-## Over the picture (Art): its frame, the ribbon with the name and the wax seal with the time.
 func _draw_front() -> void:
 	var c := kind_color()
-	# the window's frame
 	front.draw_style_box(_window_line, WINDOW)
 	_window_line.border_color = c.lightened(0.15)
 	_window_line.set_border_width_all(1)
 	front.draw_style_box(_window_line, WINDOW.grow(-2.5))
 	_window_line.border_color = INK
 	_window_line.set_border_width_all(2)
-	# the ribbon with the name
 	var y := WINDOW.end.y - 8.0
 	var ribbon := PackedVector2Array([Vector2(5, y), Vector2(SIZE.x - 5, y), Vector2(SIZE.x - 11, y + 14),
 		Vector2(SIZE.x - 5, y + 28), Vector2(5, y + 28), Vector2(11, y + 14)])
@@ -231,7 +214,6 @@ func _draw_front() -> void:
 	var loop := ribbon.duplicate()
 	loop.append(ribbon[0])
 	front.draw_polyline(loop, INK, 1.5, true)
-	# the wax seal, a little uneven at the edge
 	var wax := PackedVector2Array()
 	for i in 20:
 		var a := TAU * i / 20.0
@@ -266,4 +248,5 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	holder.add_child(copy)
 	set_drag_preview(holder)
 	modulate = Color(1, 1, 1, 0.35)
+	Sfx.play("card_pick")
 	return {"type": "card", "card": self, "job": job}

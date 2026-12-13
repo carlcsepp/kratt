@@ -1,12 +1,4 @@
 extends Control
-## The forging, drawn: the barn at night, lit only by a shaft of moonlight through the roof. Old
-## farm things lie on the floor in it (a sack, a pitchfork, a scythe, a shovel, sticks and straw)
-## and a skull on its pole lies at the edge of the light. The things lift, whirl together into a cloud of dust and straw, and a
-## lifeless body stands where they were. The skull flies up onto it. Three drops of blood fall on
-## the skull, each one making the body jerk; with the third its eyes catch fire and it comes alive.
-## Everything follows from `t`, the time since it started, so skipping just jumps `t` to the end.
-## The farm things are the game's own props; the kratt is the same kratt as in the day, drawn
-## twice as big (kratt.gd has a few switches just for this: show_body, lifeless, head_shift...).
 
 const KrattScene = preload("res://scenes/kratt.tscn")
 
@@ -21,29 +13,29 @@ const ORANGE := Color(0.91, 0.38, 0.08)
 const EMBER := Color(1.0, 0.74, 0.38)
 const MOONLIGHT := Color(0.93, 0.9, 0.84)
 
-const SCALE := 2.5                     # the kratt, drawn this much bigger than in the day
-const FEET := Vector2(640, 642)        # where it will stand
-const CORE := Vector2(640, 512)        # where the farm things whirl together
-const BEAM_TOP := Vector2(560, -60)    # the shaft of moonlight, from the gap in the roof...
-const BEAM_FLOOR := Vector2(640, 652)  # ...to the floor (the same as in ui/forging.gdshader)
-const BEAM_TOP_HALF := 60.0            # half its width up there...
-const BEAM_FLOOR_HALF := 250.0         # ...and on the floor
-const SKULL_AT := Vector2(1000, 626)   # the skull, lying on the floor
+const SCALE := 2.5
+const FEET := Vector2(640, 642)
+const CORE := Vector2(640, 512)
+const BEAM_TOP := Vector2(560, -60)
+const BEAM_FLOOR := Vector2(640, 652)
+const BEAM_TOP_HALF := 60.0
+const BEAM_FLOOR_HALF := 250.0
+const SKULL_AT := Vector2(1000, 626)
 const SKULL_TURN := 1.5
 
-const ASSEMBLE := 2.2                  # the farm things start to lift, one after another
+const ASSEMBLE := 2.2
 const ITEM_GAP := 0.16
 const LIFT := 0.4
 const SPIRAL := 1.5
-const PUFF := 4.9                      # a cloud of dust where they meet...
-const BODY_SHOW := 5.4                 # ...and a body standing in it
-const SKULL := 6.2                     # the skull lifts, flies up and lands on the pole
-const DROPS := [8.0, 9.1, 10.2]        # three drops of blood start to fall
+const PUFF := 4.9
+const BODY_SHOW := 5.4
+const SKULL := 6.2
+const DROPS := [8.0, 9.1, 10.2]
 const DROP_FALL := 0.55
-const IGNITE := 11.1                   # its eyes catch fire
-const CALM := 12.0                     # the fire in its eyes dies down...
+const IGNITE := 11.1
+const CALM := 12.0
 const CALM_END := 12.8
-const DIM := 13.0                      # the moonlight fades
+const DIM := 13.0
 const END := 13.8
 
 @export var sack: Texture2D
@@ -55,9 +47,10 @@ var t := 0.0
 var playing := false
 var finished := false
 var kratt: Control = null
-var over: Control = null       # dust, blood: in front of the kratt
-var glow: Control = null       # sparks, dust in the moonlight, fire: light added on top
+var over: Control = null
+var glow: Control = null
 var glow_texture: GradientTexture2D
+var _sounds: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -100,23 +93,37 @@ func start() -> void:
 	playing = true
 	finished = false
 	t = 0.0
+	_sounds.clear()
 	_refresh()
 
 
 func step(delta: float) -> void:
 	if not playing:
 		return
+	var before := t
 	t += delta
+	for cue in cues():
+		if cue[0] >= before and cue[0] < t:
+			_sounds.append(Sfx.play(cue[1], 0.0, false, cue[2]))
 	if t >= END:
 		finished = true
 	_refresh()
 
 
-## Jumps to the end.
 func skip() -> void:
 	t = maxf(t, END)
 	finished = true
+	for sound in _sounds:
+		Sfx.stop(sound, 0.4)
+	_sounds.clear()
 	_refresh()
+
+
+func cues() -> Array:
+	return [[0.25, "forge_drone", -1], [ASSEMBLE, "forge_rise", -1], [ASSEMBLE + LIFT, "forge_whirl", -1],
+		[PUFF, "forge_puff", -1], [SKULL, "skull_lift", -1], [SKULL + 1.2, "skull_set", -1],
+		[DROPS[0] + DROP_FALL, "blood_drop", 0], [DROPS[1] + DROP_FALL, "blood_drop", 1],
+		[DROPS[2] + DROP_FALL, "blood_drop", 2], [IGNITE, "ignite", -1]]
 
 
 func _refresh() -> void:
@@ -140,10 +147,8 @@ static func _after(start: float, now: float, fade: float) -> float:
 	return exp(-(now - start) / fade) if now >= start else 0.0
 
 
-# ---------------- light, blood and fire ----------------
+# --- light, blood and fire ---
 
-## How bright the light is: the moonlight comes slowly out of the dark, the kratt's eyes add a
-## flare when they catch fire, and it all fades at the end.
 func light_level() -> float:
 	if t < 0.25:
 		return 0.0
@@ -152,7 +157,6 @@ func light_level() -> float:
 	return (on + 0.35 * _after(IGNITE, t, 0.6)) * out
 
 
-## 0..1: how much of the shaft of moonlight falls on a point (1 in its middle, less to the sides).
 func beam_at(at: Vector2) -> float:
 	var axis := BEAM_FLOOR - BEAM_TOP
 	var along := clampf((at - BEAM_TOP).dot(axis) / axis.length_squared(), 0.0, 1.0)
@@ -161,7 +165,6 @@ func beam_at(at: Vector2) -> float:
 	return exp(-across * across * 1.6)
 
 
-## 0..1: how red everything turns for a moment when a drop of blood lands.
 func red() -> float:
 	var r := 0.0
 	for start in DROPS:
@@ -169,12 +172,10 @@ func red() -> float:
 	return minf(r, 1.0)
 
 
-## 0..1: the light of the kratt's eyes catching fire.
 func ember() -> float:
 	return _after(IGNITE, t, 0.5)
 
 
-## 0..1: the black over everything, at the very start and the very end.
 func blackness() -> float:
 	return maxf(1.0 - _ease(t / 0.5), _ease((t - DIM - 0.2) / (END - DIM - 0.2)))
 
@@ -187,7 +188,6 @@ func drops_landed() -> int:
 	return n
 
 
-## Where things are on screen, from the kratt's own drawing.
 func eye_screen() -> Vector2:
 	return kratt.position + kratt.eye_point * SCALE
 
@@ -203,7 +203,7 @@ func _light_tint(at: Vector2) -> Color:
 	return Color(c.r * (1.0 + 0.3 * r), c.g * (1.0 - 0.5 * r), c.b * (1.0 - 0.55 * r))
 
 
-# ---------------- the kratt ----------------
+# --- the kratt ---
 
 func _update_kratt() -> void:
 	if kratt == null:
@@ -223,8 +223,6 @@ func _update_kratt() -> void:
 	kratt.modulate = Color(lit.r + 0.4 * ember(), lit.g + 0.25 * ember(), lit.b + 0.1 * ember(), 1.0)
 
 
-## The skull's shift (in the kratt's own pixels) and turn: lying on the floor, lifting, flying
-## up in an arc onto the pole and landing with a little bounce.
 func _skull_pose() -> Array:
 	var on_floor: Vector2 = (SKULL_AT - kratt.position) / SCALE - kratt.head_pivot
 	if t < SKULL:
@@ -243,7 +241,7 @@ func _skull_pose() -> Array:
 	return [Vector2.ZERO, 0.0]
 
 
-# ---------------- the farm things ----------------
+# --- the farm things ---
 
 func _items() -> Array:
 	return [
@@ -259,7 +257,6 @@ func _items() -> Array:
 	]
 
 
-## Where a farm thing is: lying, lifting and wobbling, then whirling in to the middle.
 func _item_state(k: int, item: Dictionary) -> Dictionary:
 	var at: Vector2 = item["at"]
 	var turn: float = item.get("turn", 0.0)
@@ -281,14 +278,12 @@ func _item_state(k: int, item: Dictionary) -> Dictionary:
 func _draw() -> void:
 	if not playing:
 		return
-	# straw scattered over the floor in the moonlight
 	for j in 70:
 		var at := Vector2(200.0 + 860.0 * _rand(j * 5 + 1), 646.0 + 70.0 * _rand(j * 5 + 2))
 		var ang := (_rand(j * 5 + 3) - 0.5) * 1.2
 		var length := 6.0 + 9.0 * _rand(j * 5 + 4)
 		var dir := Vector2(cos(ang), sin(ang) * 0.4) * length * 0.5
 		draw_line(at - dir, at + dir, STRAW * _light_tint(at), 1.3, true)
-	# the farm things, until they vanish into the whirl
 	var items := _items()
 	for k in items.size():
 		var item: Dictionary = items[k]
@@ -312,7 +307,6 @@ func _draw() -> void:
 				var a := -0.5 + s * 0.12 + float(item["straw"]) * 0.3
 				draw_line(Vector2.ZERO, Vector2(cos(a), sin(a) * 0.5) * (16.0 + 8.0 * _rand(s + 30)), STRAW * tint, 1.6, true)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
-	# the whirl of straw
 	var whirl := clampf((t - ASSEMBLE - 0.2) / 3.0, 0.0, 1.0)
 	if whirl > 0.0 and t < BODY_SHOW + 0.3:
 		var fade := _ease((t - ASSEMBLE - 0.2) / 0.4) * (1.0 - _ease((t - BODY_SHOW + 0.2) / 0.5))
@@ -329,7 +323,6 @@ func _draw() -> void:
 func _draw_over() -> void:
 	if not playing:
 		return
-	# the cloud of dust where the farm things meet, and the little puff when the skull lands
 	var cloud := _ease((t - PUFF) / 0.45) * (1.0 - _ease((t - BODY_SHOW - 0.2) / 0.7))
 	if cloud > 0.0:
 		var spread := 0.5 + 0.8 * _ease((t - PUFF) / 1.4)
@@ -344,7 +337,6 @@ func _draw_over() -> void:
 		var c := DUST * _light_tint(CORE)
 		c.a = 0.5 * (1.0 - landed / 0.7)
 		_soft(over, eye_screen() + Vector2(10.0, 30.0), 30.0 + 50.0 * landed, c)
-	# three drops of blood
 	var crown := _crown()
 	var offsets := [-5.0, 3.0, -1.0]
 	for i in DROPS.size():
@@ -355,13 +347,13 @@ func _draw_over() -> void:
 			_draw_drop(Vector2(hit.x, lerpf(-30.0, hit.y, u * u)), u)
 		var since := t - start - DROP_FALL
 		if since >= 0.0:
-			if since < 0.4:                              # a little splash
+			if since < 0.4:
 				for s in 6:
 					var ang := PI + PI * (0.1 + 0.8 * _rand(i * 10 + s))
 					var vel := Vector2(cos(ang), sin(ang)) * (70.0 + 70.0 * _rand(i * 10 + s + 5))
 					var p := hit + vel * since + Vector2(0.0, 600.0) * since * since
 					over.draw_circle(p, 1.7, Color(BLOOD, 1.0 - since / 0.4), true, -1.0, true)
-			var stain := 2.4 + 2.2 * _ease(since / 0.15)   # it soaks into the bone and stays
+			var stain := 2.4 + 2.2 * _ease(since / 0.15)
 			over.draw_circle(hit + Vector2(0.0, 2.0), stain, Color(BLOOD_DARK, 0.9), true, -1.0, true)
 			over.draw_circle(hit + Vector2(0.6, 6.0), stain * 0.45, Color(BLOOD_DARK, 0.8), true, -1.0, true)
 
@@ -378,7 +370,6 @@ func _draw_glow() -> void:
 	if not playing:
 		return
 	var light := light_level()
-	# dust drifting down through the shaft of moonlight
 	for j in 46:
 		var along := fposmod(_rand(j * 7 + 2) + t * (0.012 + 0.01 * _rand(j * 7 + 3)), 1.0)
 		var middle := BEAM_TOP.lerp(BEAM_FLOOR, along)
@@ -386,7 +377,6 @@ func _draw_glow() -> void:
 		var p := middle + Vector2((_rand(j * 7 + 1) - 0.5) * 1.6 * half + sin(t * 0.7 + j) * 6.0, 0.0)
 		var a := 0.5 * beam_at(p) * light * smoothstep(0.0, 0.08, along) * (1.0 - smoothstep(0.9, 1.0, along))
 		glow.draw_circle(p, 1.1 + 0.6 * _rand(j * 7 + 4), Color(0.95, 0.93, 0.86, a), true, -1.0, true)
-	# sparks in the whirl
 	var whirl := clampf((t - ASSEMBLE - 0.4) / 2.8, 0.0, 1.0)
 	if whirl > 0.0 and t < BODY_SHOW:
 		for j in 26:
@@ -395,7 +385,6 @@ func _draw_glow() -> void:
 			var p := CORE + Vector2(cos(a), sin(a) * 0.5) * r + Vector2(0.0, -30.0 * whirl)
 			var flick := 0.5 + 0.5 * sin(t * 23.0 + j * 1.7)
 			glow.draw_circle(p, 1.4, Color(EMBER, 0.8 * flick * (1.0 - _ease((t - BODY_SHOW + 0.4) / 0.4))), true, -1.0, true)
-	# its eyes catch fire
 	if t >= IGNITE:
 		var eye := eye_screen()
 		var b := (t - IGNITE) / 0.8
