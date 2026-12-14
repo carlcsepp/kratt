@@ -41,7 +41,7 @@ const FAST_FORWARD := 3
 
 # --- Night market ---
 const CHARM_OFFERS := 2
-const CHARM_PRICE := 16
+const CHARM_PRICE := 14
 const COW_PRICE := 20
 const OVERTIME_PRICE := 3
 const OVERTIME_SKILL := 5
@@ -68,12 +68,12 @@ const JOBS := {
 	"thresh": {"title": "Thresh Rye", "spot": "threshing_floor", "kind": "Chore", "time": 8.0, "coins": 0, "bread": 0, "suspicion": 0},
 	"bake": {"title": "Bake Bread", "spot": "oven", "kind": "Bake", "time": 12.0, "coins": 6, "bread": 4, "suspicion": 0},
 	"mend": {"title": "Sharpen Tools", "spot": "workbench", "kind": "Chore", "time": 6.0, "coins": 3, "bread": 0, "suspicion": 0},
-	"straws": {"title": "Count the Straws", "spot": "hay_pile", "kind": "Busywork", "time": 12, "coins": 0, "bread": 0, "suspicion": 0},
+	"straws": {"title": "Count the Straws", "spot": "hay_pile", "kind": "Chore", "time": 12, "coins": 1, "bread": 0, "suspicion": 0},
 	"chop": {"title": "Chop Firewood", "spot": "woodpile", "kind": "Chore", "time": 7.0, "coins": 3, "bread": 0, "suspicion": 0},
 	"water": {"title": "Fetch Water", "spot": "well", "kind": "Chore", "time": 5.0, "coins": 2, "bread": 0, "suspicion": 0},
 	"mow": {"title": "Mow Rye", "spot": "field", "kind": "Chore", "time": 9.0, "coins": 0, "bread": 0, "suspicion": 0},
-	"forest_wood": {"title": "Haul Forest Wood", "spot": "forest", "kind": "Far chore", "time": 16.0, "coins": 5, "bread": 0, "suspicion": 0},
-	"steal": {"title": "Steal From the Village", "spot": "forest", "kind": "Theft", "time": 18.0, "coins": 8, "bread": 0, "suspicion": 1, "rumor": "The neighbours are missing their butter."},
+	"forest_wood": {"title": "Haul Forest Wood", "spot": "forest", "kind": "Far chore", "time": 16.0, "coins": 6, "bread": 0, "suspicion": 0},
+	"steal": {"title": "Steal From the Village", "spot": "forest", "kind": "Theft", "time": 17.0, "coins": 10, "bread": 0, "suspicion": 1, "rumor": "The neighbours are missing their butter."},
 	"feed": {"title": "Feed the Cows", "spot": "cow_pen", "kind": "Chore", "time": 6.0, "coins": 0, "bread": 0, "suspicion": 0},
 	"milk": {"title": "Milk the Cows", "spot": "cow_pen", "kind": "Chore", "time": 30.0, "coins": 20, "bread": 0, "suspicion": 0},
 }
