@@ -1,4 +1,4 @@
-# KRATT
+# [KRATT](https://carlcsepp.itch.io/kratt)
 
 > *You gave three drops of blood in exchange for a servant made of sticks, straw and an old cow skull. In return, it will chop your wood, harvest your rye and bake your bread without rest.*
 >
@@ -20,4 +20,4 @@ And to finally break free from your bargain, there is only one way: order your K
 
 ---
 
-<p align="center"><i>[Can you build a ladder tall enough to send your Kratt to the heavens<br>before it decides it's had enough of serving you?](https://carlcsepp.itch.io/kratt)</i></p>
+<p align="center"><i>Can you build a ladder tall enough to send your Kratt to the heavens<br>before it decides it's had enough of serving you?</i></p>
