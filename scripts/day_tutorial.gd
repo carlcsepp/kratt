@@ -119,7 +119,7 @@ func _on_job_finished(job: String) -> void:
 		"Job done. The kratt has learned it: next time it's faster, so it runs out of work sooner.")
 	if job == Balance.BREAD_CHAIN[0] and day.rye_step == 1:
 		tip("rye", [day.get_node("Bottom/DeckPanel/Rye")],
-			"The rye is mown, so here's a Thresh Rye card. Thresh it and a Bake Bread card comes next. No new Mow Rye until that bread is baked.")
+			"The rye has been harvested, so here's a Thresh Rye card. Thresh it and you can Bake Bread next. No new Mow Rye cards until the bread is baked.")
 	if Balance.JOBS[job]["bread"] > 0:
 		tip("bread", [day.bread_label],
 			"Fresh bread. Save it up: on the last night you need %d loaves for the bread ladder." % Run.ladder_bread())

@@ -1,8 +1,8 @@
-[gd_scene load_steps=6 format=3 uid="uid://d0y2kvf6pbn8"]
+[gd_scene format=3 uid="uid://d0y2kvf6pbn8"]
 
 [ext_resource type="Script" uid="uid://c2ges4ywvs7yp" path="res://scripts/title.gd" id="1_title"]
 [ext_resource type="FontFile" uid="uid://cbrdhw6m5361w" path="res://art/folk/im_fell_english.ttf" id="2_fell"]
-[ext_resource type="Texture2D" path="res://art/title/kratt_logo.png" id="3_logo"]
+[ext_resource type="Texture2D" uid="uid://dpabc4c61sbjn" path="res://art/title/kratt_logo.png" id="3_logo"]
 
 [sub_resource type="StyleBoxEmpty" id="none"]
 
@@ -37,7 +37,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
-[node name="Menu" type="Control" parent="."]
+[node name="Menu" type="Control" parent="." unique_id=1746803247]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -46,7 +46,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Logo" type="TextureRect" parent="Menu"]
+[node name="Logo" type="TextureRect" parent="Menu" unique_id=809209117]
 texture_filter = 4
 layout_mode = 0
 offset_left = 348.0
@@ -58,7 +58,7 @@ texture = ExtResource("3_logo")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Eye" type="Control" parent="Menu/Logo"]
+[node name="Eye" type="Control" parent="Menu/Logo" unique_id=93158095]
 modulate = Color(1, 1, 1, 0)
 anchors_preset = 0
 offset_left = 276.6
@@ -67,7 +67,7 @@ offset_right = 276.6
 offset_bottom = 85.5
 mouse_filter = 2
 
-[node name="Buttons" type="VBoxContainer" parent="Menu"]
+[node name="Buttons" type="VBoxContainer" parent="Menu" unique_id=148275449]
 layout_mode = 0
 offset_left = 440.0
 offset_top = 410.0
@@ -75,7 +75,7 @@ offset_right = 840.0
 offset_bottom = 530.0
 theme_override_constants/separation = 2
 
-[node name="PlayButton" type="Button" parent="Menu/Buttons"]
+[node name="PlayButton" type="Button" parent="Menu/Buttons" unique_id=917771338]
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(0.6, 0.6, 0.6, 1)
@@ -89,7 +89,7 @@ theme_override_styles/focus = SubResource("none")
 text = "Play"
 flat = true
 
-[node name="HowToButton" type="Button" parent="Menu/Buttons"]
+[node name="HowToButton" type="Button" parent="Menu/Buttons" unique_id=968494415]
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(0.6, 0.6, 0.6, 1)

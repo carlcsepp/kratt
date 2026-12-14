@@ -55,6 +55,7 @@ const STEP_SMASHED := ["Field smashed till tomorrow", "Threshing floor smashed",
 @onready var dialogue_line: Label = $Dialogue/Line
 @onready var option_buttons: Array = [$Dialogue/Options/Bribe, $Dialogue/Options/Sermon, $Dialogue/Options/Excuse]
 @onready var patience_bar: ProgressBar = $Dialogue/Patience
+@onready var patience_label: Label = $Dialogue/PatienceLabel
 @onready var banner: Label = $Banner
 @onready var evening_panel: Control = $Evening
 @onready var evening_text: Label = $Evening/Text
@@ -87,6 +88,7 @@ var pastor_today := true
 var visit_state := "none"
 var visit_wait := 0.0
 var visit_leave := -1.0
+var sermon := false
 var visit_number := 1
 var seen_this_visit := false
 var shown_map := "barn"
@@ -167,6 +169,7 @@ func start_day() -> void:
 	pastor_today = visit_time >= 0.0
 	visit_state = "none"
 	visit_leave = -1.0
+	sermon = false
 	visit_number = 1
 	seen_this_visit = false
 	pastor.visible = false
@@ -656,6 +659,8 @@ func update_visit(delta: float) -> void:
 				return
 		if visit_leave >= 0.0:
 			visit_leave -= delta
+			if sermon:
+				show_sermon_time()
 			if visit_leave <= 0.0:
 				pastor_leaves()
 		else:
@@ -686,12 +691,14 @@ func pastor_arrives() -> void:
 	visit_state = "here"
 	visit_wait = 0.0
 	visit_leave = -1.0
+	sermon = false
 	seen_this_visit = false
 	pastor.visible = true
 	Sfx.play("pastor_steps")
 	show_map("farm")
 	dialogue.visible = true
 	hand_box.visible = false
+	patience_label.text = "His patience"
 	patience_bar.max_value = Balance.VISIT_PATIENCE
 	patience_bar.value = Balance.VISIT_PATIENCE
 	for button in option_buttons:
@@ -735,6 +742,8 @@ func choose_option(index: int) -> void:
 		dialogue_line.text = "\"Bless you, that smells wonderful!\" He tucks the loaf under his arm and turns to go."
 	elif index == 1:
 		visit_leave = Balance.SERMON_LEAVE
+		sermon = true
+		show_sermon_time()
 		Sfx.play("pages")
 		if seen_this_visit:
 			dialogue_line.text = "You talk about Sunday's sermon for a long, long time. He nods along, but his eyes keep drifting to the barn."
@@ -751,10 +760,17 @@ func choose_option(index: int) -> void:
 	update_ui()
 
 
+func show_sermon_time() -> void:
+	patience_label.text = "Sermon %d s" % ceili(maxf(visit_leave, 0.0))
+	patience_bar.max_value = Balance.SERMON_LEAVE
+	patience_bar.value = maxf(visit_leave, 0.0)
+
+
 func pastor_leaves() -> void:
 	Sfx.play("pastor_leaves")
 	visit_state = "gone"
 	visit_leave = -1.0
+	sermon = false
 	pastor.visible = false
 	dialogue.visible = false
 	hand_box.visible = true
@@ -975,7 +991,6 @@ func update_ui() -> void:
 		for part in spot_parts[id]:
 			part.set_info("\n".join(info))
 
-	deck_label.text = "Draw pile %d · played %d" % [draw_pile.size(), played.size()]
 	var step_job: String = Balance.BREAD_CHAIN[rye_step]
 	var step_down := spot_smashed(step_job)
 	if step_down:

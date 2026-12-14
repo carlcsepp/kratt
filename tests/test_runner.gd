@@ -561,10 +561,17 @@ func test_far_job_and_answers() -> void:
 	day.visit_time = 4.0
 	day.play_card(card_for(day, "steal"), day.spots["forest"])
 	run_for(day, 4.2)
+	check(day.patience_label.text == "His patience", "before an answer the bar shows his patience")
 	day.choose_option(1)
 	check(Run.suspicion == 1, "talking about the sermon lowers suspicion")
-	run_for(day, Balance.SERMON_LEAVE + 0.2)
-	check(day.visit_state == "gone", "he leaves after the long talk")
+	check(day.patience_label.text == "Sermon %d s" % ceili(Balance.SERMON_LEAVE)
+		and day.patience_bar.max_value == Balance.SERMON_LEAVE and day.patience_bar.value == Balance.SERMON_LEAVE,
+		"a timer shows how long the sermon lasts")
+	run_for(day, 5.0)
+	check(absf(day.patience_bar.value - (Balance.SERMON_LEAVE - 5.0)) < 0.11
+		and day.patience_label.text == "Sermon %d s" % ceili(day.visit_leave), "the sermon timer counts down")
+	run_for(day, Balance.SERMON_LEAVE - 5.0 + 0.2)
+	check(day.visit_state == "gone" and not day.sermon, "he leaves after the long talk")
 	run_for(day, 6.0)
 	check(Run.suspicion == 2 and Run.coins >= Balance.JOBS["steal"]["coins"], "a theft pays well but raises suspicion")
 	await done(day)
@@ -1300,6 +1307,12 @@ func test_sounds() -> void:
 	check(loops_ok, "the ambience, fuse, heartbeat and dread loops load and repeat")
 	var sting: AudioStream = Sfx.stream("seen_sting")
 	check(sting != null and sting.get_length() > 2.0, "the one-shots load too")
+	var sfx_code := FileAccess.get_file_as_string("res://scripts/sfx.gd")
+	check(not sfx_code.contains("add_bus("), "Sfx adds its buses by raising bus_count, since add_bus() scrambles the web build's audio graph and mutes it")
+	var sends_ok := AudioServer.get_bus_send(AudioServer.get_bus_index("Sfx")) == &"Master" \
+		and AudioServer.get_bus_send(AudioServer.get_bus_index("Muffled")) == &"Sfx" \
+		and AudioServer.get_bus_send(AudioServer.get_bus_index("Ambience")) == &"Master"
+	check(sends_ok and AudioServer.get_bus_index("Master") == 0, "the Sfx, Muffled and Ambience buses lead to Master")
 
 	var used := {}
 	var calls := RegEx.create_from_string("play(?:\\.bind)?\\(\"([a-z_]+)\"(?: if .*? else \"([a-z_]+)\")?")
@@ -1362,6 +1375,10 @@ func test_sounds() -> void:
 	day.choose_option(1)
 	day.pastor_leaves()
 	check(Sfx.heard.has("pages") and Sfx.heard.has("pastor_leaves"), "the sermon turns pages and he walks off")
+	day.pastor_arrives()
+	check(day.patience_label.text == "His patience" and day.patience_bar.max_value == Balance.VISIT_PATIENCE
+		and not day.sermon, "a new visit shows his patience again, not the old sermon timer")
+	day.pastor_leaves()
 	Sfx.heard.clear()
 	day.rampage()
 	day.end_day()

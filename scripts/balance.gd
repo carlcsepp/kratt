@@ -5,8 +5,8 @@ const DAYS := 5
 const DAY_LENGTH := 120.0
 const START_COINS := 0
 const START_BREAD := 2
-const COIN_QUOTA := 200
-const LADDER_BREAD := 20
+const COIN_QUOTA := 224
+const LADDER_BREAD := 21
 const SUSPICION_DECAY := 1
 
 # --- Cards and the kratt ---
@@ -34,14 +34,14 @@ const SERMON_LEAVE := 12.0
 const EXCUSE_LEAVE := 1.0
 
 # --- Looks ---
-const FIELD_REGROW := 15.0
+const FIELD_REGROW := 30.0
 
 # --- Speed ---
 const FAST_FORWARD := 3
 
 # --- Night market ---
 const CHARM_OFFERS := 2
-const CHARM_PRICE := 6
+const CHARM_PRICE := 16
 const COW_PRICE := 20
 const OVERTIME_PRICE := 3
 const OVERTIME_SKILL := 5
@@ -66,26 +66,26 @@ const SPOTS := {
 # --- Task cards ---
 const JOBS := {
 	"thresh": {"title": "Thresh Rye", "spot": "threshing_floor", "kind": "Chore", "time": 8.0, "coins": 0, "bread": 0, "suspicion": 0},
-	"bake": {"title": "Bake Bread", "spot": "oven", "kind": "Bake", "time": 10.0, "coins": 6, "bread": 4, "suspicion": 0},
-	"mend": {"title": "Mend Tools", "spot": "workbench", "kind": "Chore", "time": 6.0, "coins": 3, "bread": 0, "suspicion": 0},
-	"straws": {"title": "Count the Straws", "spot": "hay_pile", "kind": "Busywork", "time": 5.0, "coins": 2, "bread": 0, "suspicion": 0},
+	"bake": {"title": "Bake Bread", "spot": "oven", "kind": "Bake", "time": 12.0, "coins": 6, "bread": 4, "suspicion": 0},
+	"mend": {"title": "Sharpen Tools", "spot": "workbench", "kind": "Chore", "time": 6.0, "coins": 3, "bread": 0, "suspicion": 0},
+	"straws": {"title": "Count the Straws", "spot": "hay_pile", "kind": "Busywork", "time": 12, "coins": 0, "bread": 0, "suspicion": 0},
 	"chop": {"title": "Chop Firewood", "spot": "woodpile", "kind": "Chore", "time": 7.0, "coins": 3, "bread": 0, "suspicion": 0},
 	"water": {"title": "Fetch Water", "spot": "well", "kind": "Chore", "time": 5.0, "coins": 2, "bread": 0, "suspicion": 0},
 	"mow": {"title": "Mow Rye", "spot": "field", "kind": "Chore", "time": 9.0, "coins": 0, "bread": 0, "suspicion": 0},
 	"forest_wood": {"title": "Haul Forest Wood", "spot": "forest", "kind": "Far chore", "time": 16.0, "coins": 5, "bread": 0, "suspicion": 0},
-	"steal": {"title": "Steal Butter", "spot": "forest", "kind": "Theft", "time": 18.0, "coins": 8, "bread": 0, "suspicion": 1, "rumor": "The neighbours are missing their butter."},
+	"steal": {"title": "Steal From the Village", "spot": "forest", "kind": "Theft", "time": 18.0, "coins": 8, "bread": 0, "suspicion": 1, "rumor": "The neighbours are missing their butter."},
 	"feed": {"title": "Feed the Cows", "spot": "cow_pen", "kind": "Chore", "time": 6.0, "coins": 0, "bread": 0, "suspicion": 0},
-	"milk": {"title": "Milk the Cows", "spot": "cow_pen", "kind": "Chore", "time": 30.0, "coins": 24, "bread": 0, "suspicion": 0},
+	"milk": {"title": "Milk the Cows", "spot": "cow_pen", "kind": "Chore", "time": 30.0, "coins": 20, "bread": 0, "suspicion": 0},
 }
 
-const START_DECK := ["chop", "chop", "chop", "water", "water", "mend", "mend", "mow", "mow", "mow", "straws", "forest_wood", "steal"]
+const START_DECK := ["chop", "chop", "chop", "water", "water", "mend", "mend", "mow", "mow", "mow", "straws", "forest_wood", "steal", "straws"]
 
 const BREAD_CHAIN := ["mow", "thresh", "bake"]
 
 # --- Folk charms ---
 const CHARMS := {
 	"rowan": {"name": "Rowan Twig", "text": "The idle fuse burns 30% slower."},
-	"salt": {"name": "Salt Line", "text": "Once, the pastor walks in on the kratt at work and just leaves. Suspicion +1.", "price": 10},
+	"salt": {"name": "Salt Line", "text": "When the pastor walks in on an active kratt, he leaves instantly. Increases suspicion by 1 instead of 2.", "price": 12},
 	"nail": {"name": "Iron Nail", "text": "Rampages don't smash anything."},
 	"horseshoe": {"name": "Horseshoe", "text": "+1 coin for every finished job."},
 	"crust": {"name": "Blessed Crust", "text": "The bread ladder needs 2 fewer loaves."},

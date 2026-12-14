@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c3c6ws3q8jogo"]
 
 [ext_resource type="Script" uid="uid://b5r0v4scq224q" path="res://scripts/market.gd" id="1_market"]
 [ext_resource type="Theme" uid="uid://dx45px02y6of8" path="res://ui/folk_theme.tres" id="2_folk"]
@@ -22,6 +22,9 @@ border_width_bottom = 1
 border_color = Color(0.32, 0.24, 0.16, 1)
 shadow_color = Color(0, 0, 0, 0.45)
 shadow_size = 6
+
+[sub_resource type="StyleBoxEmpty" id="icon_pad"]
+content_margin_left = 30.0
 
 [sub_resource type="StyleBoxFlat" id="coins_plate"]
 bg_color = Color(0.937, 0.765, 0.518, 1)
@@ -73,6 +76,17 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.94, 0.9, 0.66, 1)
 
+[sub_resource type="StyleBoxFlat" id="start_pressed"]
+content_margin_left = 12.0
+content_margin_top = 2.0
+content_margin_right = 12.0
+bg_color = Color(0.06, 0.05, 0.04, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.94, 0.9, 0.66, 1)
+
 [sub_resource type="StyleBoxFlat" id="start_hover"]
 content_margin_left = 12.0
 content_margin_right = 12.0
@@ -85,21 +99,7 @@ border_color = Color(1, 0.96, 0.76, 1)
 shadow_color = Color(1, 0.85, 0.5, 0.25)
 shadow_size = 6
 
-[sub_resource type="StyleBoxFlat" id="start_pressed"]
-content_margin_left = 12.0
-content_margin_top = 2.0
-content_margin_right = 12.0
-bg_color = Color(0.06, 0.05, 0.04, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.94, 0.9, 0.66, 1)
-
-[sub_resource type="StyleBoxEmpty" id="icon_pad"]
-content_margin_left = 30.0
-
-[node name="Market" type="Control"]
+[node name="Market" type="Control" unique_id=1077715684]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -109,16 +109,16 @@ grow_vertical = 2
 theme = ExtResource("2_folk")
 script = ExtResource("1_market")
 pictures = {
+"cows": ExtResource("15_cows"),
+"crust": ExtResource("13_crust"),
 "horseshoe": ExtResource("9_horseshoe"),
 "nail": ExtResource("10_nail"),
 "rowan": ExtResource("11_rowan"),
 "salt": ExtResource("12_salt"),
-"crust": ExtResource("13_crust"),
-"testimony": ExtResource("14_testimony"),
-"cows": ExtResource("15_cows")
+"testimony": ExtResource("14_testimony")
 }
 
-[node name="Bg" type="TextureRect" parent="."]
+[node name="Bg" type="TextureRect" parent="." unique_id=1640578660]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -130,7 +130,7 @@ texture = ExtResource("3_backdrop")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="TopBar" type="Panel" parent="."]
+[node name="TopBar" type="Panel" parent="." unique_id=879491070]
 layout_mode = 0
 offset_left = 116.0
 offset_top = 6.0
@@ -138,7 +138,7 @@ offset_right = 1174.0
 offset_bottom = 70.0
 theme_override_styles/panel = SubResource("top_bar")
 
-[node name="Title" type="Label" parent="TopBar"]
+[node name="Title" type="Label" parent="TopBar" unique_id=1393999640]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 2.0
@@ -149,15 +149,15 @@ theme_override_font_sizes/font_size = 30
 text = "The night market"
 vertical_alignment = 1
 
-[node name="Stats" type="Control" parent="TopBar"]
-layout_mode = 0
+[node name="Stats" type="Control" parent="TopBar" unique_id=786466149]
+anchors_preset = 0
 offset_left = 640.0
 offset_top = 6.0
 offset_right = 864.0
 offset_bottom = 58.0
 mouse_filter = 2
 
-[node name="Bread" type="Label" parent="TopBar/Stats"]
+[node name="Bread" type="Label" parent="TopBar/Stats" unique_id=41199628]
 layout_mode = 0
 offset_left = 7.0
 offset_right = 75.0
@@ -170,11 +170,10 @@ theme_override_styles/normal = SubResource("icon_pad")
 text = "0"
 vertical_alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/Stats/Bread"]
+[node name="Icon" type="TextureRect" parent="TopBar/Stats/Bread" unique_id=1167552471]
 self_modulate = Color(0.88, 0.8, 0.66, 1)
 texture_filter = 4
 layout_mode = 0
-offset_left = 0.0
 offset_top = 14.0
 offset_right = 24.0
 offset_bottom = 38.0
@@ -185,7 +184,7 @@ texture = ExtResource("6_bread")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Suspicion" type="Label" parent="TopBar/Stats"]
+[node name="Suspicion" type="Label" parent="TopBar/Stats" unique_id=183065501]
 layout_mode = 0
 offset_left = 87.0
 offset_right = 165.0
@@ -198,7 +197,7 @@ theme_override_styles/normal = SubResource("icon_pad")
 text = "0/5"
 vertical_alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/Stats/Suspicion"]
+[node name="Icon" type="TextureRect" parent="TopBar/Stats/Suspicion" unique_id=1170719477]
 self_modulate = Color(0.88, 0.8, 0.66, 1)
 texture_filter = 4
 layout_mode = 0
@@ -211,7 +210,7 @@ texture = ExtResource("7_eye")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Rampages" type="Label" parent="TopBar/Stats"]
+[node name="Rampages" type="Label" parent="TopBar/Stats" unique_id=1315574641]
 layout_mode = 0
 offset_left = 173.0
 offset_right = 224.0
@@ -224,7 +223,7 @@ theme_override_styles/normal = SubResource("icon_pad")
 text = "0/3"
 vertical_alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/Stats/Rampages"]
+[node name="Icon" type="TextureRect" parent="TopBar/Stats/Rampages" unique_id=251625616]
 self_modulate = Color(0.88, 0.8, 0.66, 1)
 texture_filter = 4
 layout_mode = 0
@@ -237,7 +236,7 @@ texture = ExtResource("8_burst")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CoinsPlate" type="Panel" parent="TopBar"]
+[node name="CoinsPlate" type="Panel" parent="TopBar" unique_id=827249946]
 layout_mode = 0
 offset_left = 882.0
 offset_top = 13.0
@@ -246,7 +245,7 @@ offset_bottom = 52.0
 tooltip_text = "Coins / due on the evening of day 5"
 theme_override_styles/panel = SubResource("coins_plate")
 
-[node name="Row" type="HBoxContainer" parent="TopBar/CoinsPlate"]
+[node name="Row" type="HBoxContainer" parent="TopBar/CoinsPlate" unique_id=465599434]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -257,7 +256,7 @@ mouse_filter = 2
 theme_override_constants/separation = 7
 alignment = 1
 
-[node name="Icon" type="TextureRect" parent="TopBar/CoinsPlate/Row"]
+[node name="Icon" type="TextureRect" parent="TopBar/CoinsPlate/Row" unique_id=180683746]
 self_modulate = Color(0.2, 0.12, 0.05, 1)
 texture_filter = 4
 custom_minimum_size = Vector2(24, 24)
@@ -268,7 +267,7 @@ texture = ExtResource("5_coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Coins" type="Label" parent="TopBar/CoinsPlate/Row"]
+[node name="Coins" type="Label" parent="TopBar/CoinsPlate/Row" unique_id=941156231]
 layout_mode = 2
 size_flags_vertical = 1
 theme_override_colors/font_color = Color(0.2, 0.12, 0.05, 1)
@@ -276,7 +275,7 @@ theme_override_font_sizes/font_size = 22
 text = "0/35"
 vertical_alignment = 1
 
-[node name="VillagePanel" type="Panel" parent="."]
+[node name="VillagePanel" type="Panel" parent="." unique_id=1780103776]
 layout_mode = 0
 offset_left = 101.0
 offset_top = 86.0
@@ -284,7 +283,7 @@ offset_right = 1184.0
 offset_bottom = 400.0
 theme_override_styles/panel = SubResource("paper")
 
-[node name="Title" type="Label" parent="VillagePanel"]
+[node name="Title" type="Label" parent="VillagePanel" unique_id=705815000]
 layout_mode = 0
 offset_left = 22.0
 offset_top = 12.0
@@ -293,7 +292,7 @@ offset_bottom = 42.0
 theme_override_font_sizes/font_size = 23
 text = "The village market"
 
-[node name="Wares" type="HBoxContainer" parent="VillagePanel"]
+[node name="Wares" type="HBoxContainer" parent="VillagePanel" unique_id=1166694282]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 48.0
@@ -302,7 +301,7 @@ offset_bottom = 266.0
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="Owned" type="HBoxContainer" parent="VillagePanel"]
+[node name="Owned" type="HBoxContainer" parent="VillagePanel" unique_id=1161250521]
 layout_mode = 0
 offset_left = 22.0
 offset_top = 270.0
@@ -310,7 +309,7 @@ offset_right = 1063.0
 offset_bottom = 304.0
 theme_override_constants/separation = 8
 
-[node name="OvertimePanel" type="Panel" parent="."]
+[node name="OvertimePanel" type="Panel" parent="." unique_id=745232099]
 layout_mode = 0
 offset_left = 101.0
 offset_top = 416.0
@@ -318,7 +317,7 @@ offset_right = 1184.0
 offset_bottom = 698.0
 theme_override_styles/panel = SubResource("forget_panel")
 
-[node name="Title" type="Label" parent="OvertimePanel"]
+[node name="Title" type="Label" parent="OvertimePanel" unique_id=43897295]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 12.0
@@ -328,7 +327,7 @@ theme_type_variation = &"NightLabel"
 theme_override_font_sizes/font_size = 23
 text = "Overtime work"
 
-[node name="Hint" type="Label" parent="OvertimePanel"]
+[node name="Hint" type="Label" parent="OvertimePanel" unique_id=105482886]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 40.0
@@ -337,9 +336,9 @@ offset_bottom = 62.0
 theme_type_variation = &"NightLabel"
 theme_override_colors/font_color = Color(0.7, 0.62, 0.5, 1)
 theme_override_font_sizes/font_size = 15
-text = "Pay the kratt for overtime: it practises a job, gets +5 skill and does it faster."
+text = "Pay the kratt for overtime, getting +5 skill and completes the task faster."
 
-[node name="DeckBadge" type="Panel" parent="OvertimePanel"]
+[node name="DeckBadge" type="Panel" parent="OvertimePanel" unique_id=572140463]
 layout_mode = 0
 offset_left = 767.0
 offset_top = 20.0
@@ -347,7 +346,7 @@ offset_right = 1040.0
 offset_bottom = 52.0
 theme_override_styles/panel = SubResource("deck_badge")
 
-[node name="Info" type="Label" parent="OvertimePanel/DeckBadge"]
+[node name="Info" type="Label" parent="OvertimePanel/DeckBadge" unique_id=1569575473]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -360,7 +359,7 @@ text = "Your deck: 13 cards"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Jobs" type="GridContainer" parent="OvertimePanel"]
+[node name="Jobs" type="GridContainer" parent="OvertimePanel" unique_id=821074750]
 layout_mode = 0
 offset_left = 19.0
 offset_top = 69.0
@@ -370,7 +369,7 @@ theme_override_constants/h_separation = 36
 theme_override_constants/v_separation = 4
 columns = 2
 
-[node name="Message" type="Label" parent="OvertimePanel"]
+[node name="Message" type="Label" parent="OvertimePanel" unique_id=2129418907]
 layout_mode = 0
 offset_left = 549.0
 offset_top = 220.0
@@ -379,20 +378,19 @@ offset_bottom = 274.0
 theme_type_variation = &"NightLabel"
 theme_override_colors/font_color = Color(0.96, 0.75, 0.45, 1)
 theme_override_font_sizes/font_size = 15
-text = ""
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="StartButton" type="Button" parent="."]
+[node name="StartButton" type="Button" parent="." unique_id=603820458]
 layout_mode = 0
 offset_left = 954.0
 offset_top = 640.0
 offset_right = 1197.0
 offset_bottom = 692.0
 theme_override_font_sizes/font_size = 21
-theme_override_styles/focus = SubResource("start_normal")
+theme_override_styles/normal = SubResource("start_normal")
+theme_override_styles/pressed = SubResource("start_pressed")
 theme_override_styles/hover = SubResource("start_hover")
 theme_override_styles/hover_pressed = SubResource("start_pressed")
-theme_override_styles/pressed = SubResource("start_pressed")
-theme_override_styles/normal = SubResource("start_normal")
+theme_override_styles/focus = SubResource("start_normal")
 text = "Start the next day"

@@ -4,14 +4,21 @@ const INK := Color(0.05, 0.04, 0.03)
 const ORANGE := Color(0.9, 0.38, 0.08)
 const EMBER_CORE := Color(1.0, 0.78, 0.42)
 const HAY := Color(0.56, 0.48, 0.32)
-const BONE := Color(0.8, 0.75, 0.64)
-const BONE_SHADE := Color(0.55, 0.5, 0.42)
+const HAY_DARK := Color(0.31, 0.25, 0.16)
+const BONE := Color(0.74, 0.68, 0.56)
+const BONE_SHADE := Color(0.46, 0.41, 0.32)
+const STAIN := Color(0.25, 0.08, 0.05)
 const CLOTH := Color(0.27, 0.2, 0.14)
-const CLOTH_DARK := Color(0.15, 0.11, 0.08)
+const SHROUD := Color(0.15, 0.115, 0.09)
+const SHROUD_DARK := Color(0.075, 0.06, 0.05)
+const SHROUD_EDGE := Color(0.32, 0.25, 0.18)
 const WOOD := Color(0.32, 0.23, 0.16)
 const WOOD_DARK := Color(0.1, 0.07, 0.05)
+const LIMB := Color(0.2, 0.15, 0.11)
 const IRON := Color(0.38, 0.37, 0.35)
+const IRON_DARK := Color(0.2, 0.19, 0.18)
 const IRON_LIGHT := Color(0.6, 0.58, 0.53)
+const RUST := Color(0.4, 0.19, 0.08)
 const ROPE := Color(0.42, 0.36, 0.26)
 const TINE := Color(0.1, 0.07, 0.05)
 const FELT := Color(0.12, 0.1, 0.08)
@@ -23,6 +30,13 @@ const STEP_LENGTH := 15.0
 const MAX_STRIDES := 3.2
 const POSE_FPS := 12.0
 const BOIL_FPS := 8.0
+const IDLE_GLOW := 0.3
+
+const TATTERS := [[33.0, 11.0], [28.5, 17.0], [24.0, 8.0], [19.5, 15.0], [15.0, 10.0], [10.5, 17.5],
+	[6.0, 7.0], [1.5, 14.0], [-3.0, 10.0], [-7.5, 16.0], [-12.0, 8.5]]
+const TOES := [[Vector2(0, 0), Vector2(-5, 2.6), Vector2(-10, 3.9), Vector2(-13.5, 3.2)],
+	[Vector2(0, 0.5), Vector2(-3.5, 3.4), Vector2(-7.5, 4.3)],
+	[Vector2(0, 0), Vector2(3, 2.8), Vector2(6, 3.8)]]
 
 var mode := "normal"
 var burning := false
@@ -51,23 +65,26 @@ var _base := Transform2D.IDENTITY
 var _upper := Transform2D.IDENTITY
 var _root := Transform2D.IDENTITY
 
-var _cloak := PackedVector2Array([
-	Vector2(-19, -17), Vector2(-21.5, -30), Vector2(-21.5, -46), Vector2(-21, -60),
-	Vector2(-19.5, -72), Vector2(-16, -82), Vector2(-10, -87), Vector2(-3, -90),
-	Vector2(5, -93), Vector2(12, -94), Vector2(18, -91), Vector2(22, -84),
-	Vector2(24, -74), Vector2(27, -62), Vector2(32, -50), Vector2(35, -38),
-	Vector2(35.5, -26), Vector2(33, -17), Vector2(26, -13), Vector2(17, -15.5),
-	Vector2(8, -12.5), Vector2(-1, -15.5), Vector2(-10, -12.5)])
-var _cloak_shade := PackedVector2Array([
-	Vector2(15, -91), Vector2(20.5, -85), Vector2(22.5, -74), Vector2(25.5, -62),
-	Vector2(30.5, -50), Vector2(33.5, -38), Vector2(34, -26), Vector2(31.5, -17.5),
-	Vector2(26, -18), Vector2(27, -32), Vector2(24.5, -47), Vector2(20, -62),
-	Vector2(16.5, -76), Vector2(13.5, -86)])
-var _cloak_folds := [
-	PackedVector2Array([Vector2(-12, -80), Vector2(-16, -62), Vector2(-15, -42), Vector2(-17, -20)]),
-	PackedVector2Array([Vector2(2, -86), Vector2(-1, -66), Vector2(1, -44), Vector2(-1, -18)]),
-	PackedVector2Array([Vector2(13, -88), Vector2(10, -70), Vector2(13, -50), Vector2(11, -17)]),
-	PackedVector2Array([Vector2(-8, -58), Vector2(6, -54), Vector2(20, -56), Vector2(29, -52)])]
+var _shroud := PackedVector2Array([
+	Vector2(-15, -20), Vector2(-18, -34), Vector2(-20, -50), Vector2(-21, -64),
+	Vector2(-19, -75), Vector2(-14, -83), Vector2(-6, -90), Vector2(2, -97),
+	Vector2(9, -104), Vector2(16, -107), Vector2(22, -103), Vector2(26, -95),
+	Vector2(28, -83), Vector2(30, -70), Vector2(33, -56), Vector2(35.5, -42),
+	Vector2(37, -29), Vector2(36, -20)])
+var _shroud_shade := PackedVector2Array([
+	Vector2(17, -105), Vector2(23, -100), Vector2(26.5, -90), Vector2(27.6, -78),
+	Vector2(29.6, -65), Vector2(32.6, -52), Vector2(35.2, -39), Vector2(36.4, -27),
+	Vector2(35, -21), Vector2(28, -21), Vector2(28.5, -36), Vector2(25.5, -52),
+	Vector2(22, -68), Vector2(19.5, -84), Vector2(17.5, -97)])
+var _shroud_folds := [
+	PackedVector2Array([Vector2(-12, -78), Vector2(-15, -61), Vector2(-14, -47)]),
+	PackedVector2Array([Vector2(-16, -38), Vector2(-15, -29), Vector2(-17, -22)]),
+	PackedVector2Array([Vector2(1, -92), Vector2(-2, -74), Vector2(0, -58), Vector2(-2, -40)]),
+	PackedVector2Array([Vector2(12, -100), Vector2(9, -80), Vector2(12, -61)]),
+	PackedVector2Array([Vector2(10, -48), Vector2(12, -34), Vector2(10, -22)])]
+var _tears := [
+	PackedVector2Array([Vector2(-11, -47), Vector2(-8.5, -50), Vector2(-7, -45), Vector2(-9, -41.5), Vector2(-11.5, -43)]),
+	PackedVector2Array([Vector2(13, -36), Vector2(15.5, -38.5), Vector2(16.5, -33), Vector2(14, -31)])]
 var _scare_cloak := PackedVector2Array([
 	Vector2(-16, -25), Vector2(-19, -40), Vector2(-22, -56), Vector2(-33, -66),
 	Vector2(-41, -72), Vector2(-40, -80), Vector2(-28, -83), Vector2(-14, -84),
@@ -80,23 +97,26 @@ var _scare_folds := [
 	PackedVector2Array([Vector2(30, -78), Vector2(23, -66), Vector2(13, -50), Vector2(9, -25)])]
 var _skull := PackedVector2Array([
 	Vector2(-6.5, 1.2), Vector2(-3.5, -0.4), Vector2(0, -0.8), Vector2(3.5, -0.4), Vector2(6.8, 1.4),
-	Vector2(7.6, 5), Vector2(7.4, 10), Vector2(6.8, 15), Vector2(5.6, 20), Vector2(4.2, 25),
-	Vector2(3.2, 30), Vector2(2.6, 34), Vector2(1.6, 37.2), Vector2(0, 38), Vector2(-1.6, 37.2),
-	Vector2(-2.4, 34), Vector2(-3, 30), Vector2(-3.6, 25), Vector2(-4.6, 20), Vector2(-6.4, 14),
-	Vector2(-7.6, 9), Vector2(-7.6, 5)])
+	Vector2(7.8, 5), Vector2(8.2, 9.5), Vector2(8.9, 12), Vector2(6.4, 17), Vector2(5.4, 21),
+	Vector2(4.2, 25), Vector2(3.2, 30), Vector2(2.6, 34), Vector2(1.6, 37.2), Vector2(0, 38),
+	Vector2(-1.6, 37.2), Vector2(-2.4, 34), Vector2(-3, 30), Vector2(-3.6, 25), Vector2(-4.4, 20),
+	Vector2(-5.4, 16.5), Vector2(-8.6, 11), Vector2(-8, 8), Vector2(-7.6, 4.5)])
 var _skull_shade := PackedVector2Array([
-	Vector2(-7.2, 8), Vector2(-6.0, 14), Vector2(-4.3, 20), Vector2(-3.3, 25.5), Vector2(-2.6, 30.5),
+	Vector2(-7.4, 8), Vector2(-6.0, 14), Vector2(-4.3, 20), Vector2(-3.3, 25.5), Vector2(-2.6, 30.5),
 	Vector2(-2.0, 35.5), Vector2(-1.4, 31), Vector2(-1.9, 25.5), Vector2(-2.8, 20.5),
 	Vector2(-4.4, 14.5), Vector2(-5.8, 9.5)])
 var _antlers := [
-	[Vector2(-4.5, 0.5), Vector2(-8, -4), Vector2(-12, -9), Vector2(-16, -13.5), Vector2(-20.5, -19), Vector2(-23.5, -25)],
-	[Vector2(-13, -10.5), Vector2(-14.2, -17), Vector2(-13.6, -23.5), Vector2(-11.8, -28.5)],
-	[Vector2(-9, -5.5), Vector2(-7.5, -11), Vector2(-6, -15)],
-	[Vector2(4, 0.5), Vector2(9, -3), Vector2(15, -5), Vector2(22, -6), Vector2(28, -8.5),
-		Vector2(32, -13), Vector2(33.5, -19)],
-	[Vector2(9.5, -3.4), Vector2(10.5, -9.5), Vector2(9.5, -15)],
-	[Vector2(16, -5.2), Vector2(18.5, -11), Vector2(18.5, -17)],
-	[Vector2(23, -6.3), Vector2(25.5, -11), Vector2(25.8, -15)]]
+	[Vector2(-4.5, 0.5), Vector2(-8, -4), Vector2(-12, -9.5), Vector2(-16, -14.5), Vector2(-20, -20.5),
+		Vector2(-22.5, -27), Vector2(-23, -33)],
+	[Vector2(-13, -11), Vector2(-15, -17.5), Vector2(-14.6, -24), Vector2(-13, -29.5)],
+	[Vector2(-9, -5.5), Vector2(-7.4, -11.5), Vector2(-5.6, -16)],
+	[Vector2(-19.5, -19), Vector2(-25, -21.5), Vector2(-29, -26.5)],
+	[Vector2(4, 0.5), Vector2(9, -3), Vector2(15, -5.2), Vector2(22, -6.4), Vector2(28, -9),
+		Vector2(32.5, -14), Vector2(34.5, -21), Vector2(34, -27.5)],
+	[Vector2(9.5, -3.4), Vector2(10.6, -10), Vector2(9.4, -16.5)],
+	[Vector2(16, -5.4), Vector2(18.6, -11.5), Vector2(18.4, -19)],
+	[Vector2(23, -6.6), Vector2(25.8, -12.5), Vector2(26.2, -18)],
+	[Vector2(30, -11), Vector2(34.5, -12.5), Vector2(39, -12.5)]]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -170,6 +190,7 @@ func _pose() -> Dictionary:
 	p["claw"] = -s * 0.25 * _walk
 	p["head"] = sin(stride * 2.0) * 0.06 * _walk - 0.05 * _walk
 	p["sway"] = s * 1.2 * _walk
+	p["glow"] = IDLE_GLOW + 0.06 * sin(tp * 2.3)
 	var still := 1.0 - _walk
 	if working:
 		var k := sin(tp * 7.0)
@@ -201,7 +222,7 @@ func _draw() -> void:
 	var p := _pose()
 	if show_body:
 		draw_set_transform(feet + Vector2(0.0, -1.0), 0.0, Vector2(1.0, 0.22))
-		draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0, 0.32), true, -1.0, true)
+		draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0, 0.36), true, -1.0, true)
 	var hop: float = p["bob"] if mode == "scarecrow" else 0.0
 	var shift: Vector2 = Vector2(0.0, hop) + p["jitter"]
 	_base = Transform2D(0.0, Vector2(-_facing * SCALE, SCALE), 0.0, feet + shift * SCALE)
@@ -223,13 +244,11 @@ func _draw() -> void:
 
 func _draw_kratt(p: Dictionary) -> Vector2:
 	if show_body:
-		_draw_leg(Vector2(13, -26), Vector2(15, -4), p["leg_b"], false)
-		_draw_cloak(_cloak, _cloak_shade, _cloak_folds, p["sway"])
-		_draw_leg(Vector2(-3, -38), Vector2(-9, -4), p["leg_f"], true)
-		_draw_claw(Vector2(17, -46), p["claw"])
-		_draw_shovel(Vector2(15, -100), Vector2(21, -70), Vector2(0.5, 0.87))
-		_draw_staff(Vector2(-30, -58), p["staff"])
-		_draw_scythe()
+		_draw_shank(Vector2(12, -30), Vector2(15, -4), p["leg_b"])
+		_draw_shank(Vector2(-2, -34), Vector2(-8, -4), p["leg_f"])
+		_draw_shroud(p["sway"])
+		_draw_talons(Vector2(31, -47), p["claw"])
+		_draw_scythe(Vector2(-31, -52), p["staff"])
 	var body_root := _root
 	head_pivot = _root * Vector2(-12.0, -116.0)
 	if not show_head:
@@ -245,11 +264,11 @@ func _draw_kratt(p: Dictionary) -> Vector2:
 func _draw_scarecrow(p: Dictionary) -> Vector2:
 	draw_set_transform_matrix(_base)
 	_stick(_upper * Vector2(0, -50), Vector2(0, 0.5), 3.6, WOOD)
-	_draw_leg(Vector2(4, -30), Vector2(6, -9), -0.06, false, false)
-	_draw_leg(Vector2(-3, -30), Vector2(-5, -9), 0.06, true, false)
+	_draw_leg(Vector2(4, -30), Vector2(6, -9), -0.06, false)
+	_draw_leg(Vector2(-3, -30), Vector2(-5, -9), 0.06, true)
 	_use()
 	_stick(Vector2(-45, -80), Vector2(45, -78), 3.0, WOOD)
-	_draw_cloak(_scare_cloak, PackedVector2Array(), _scare_folds, 0.0)
+	_draw_cloak(_scare_cloak, _scare_folds)
 	_use()
 	for x in [-40.0, 40.0]:
 		for i in 4:
@@ -267,17 +286,31 @@ static func _turn(pivot: Vector2, angle: float) -> Transform2D:
 	return Transform2D(angle, pivot) * Transform2D(0.0, -pivot)
 
 
-func _draw_leg(hip: Vector2, ankle: Vector2, angle: float, front: bool, grounded: bool = true) -> void:
+func _draw_shank(hip: Vector2, ankle: Vector2, angle: float) -> void:
 	var a := _turn(hip, angle) * ankle
-	var frame := _base if grounded else _root
-	var top := _upper * hip if grounded else hip
-	draw_set_transform_matrix(frame)
-	_stick(top, a, 3.2, WOOD)
+	var top := _upper * hip
+	draw_set_transform_matrix(_base)
+	_stick(top, a, 2.3, LIMB)
+	var knee := top.lerp(a, 0.45)
+	var n := (a - top).normalized().orthogonal()
+	draw_line(knee - n * 2.2, knee + n * 2.2, ROPE, 1.6, true)
+	draw_line(knee - n * 1.6 + Vector2(0, 1.8), knee + n * 1.6 + Vector2(0, 1.8), ROPE, 1.2, true)
+	draw_set_transform_matrix(_base * Transform2D(angle * 0.3, a))
+	for toe in TOES:
+		var claw := _taper(_smooth(PackedVector2Array(toe), false), 2.2, 0.35)
+		draw_colored_polygon(claw, TINE)
+		_outline(claw, INK, 0.6)
+
+
+func _draw_leg(hip: Vector2, ankle: Vector2, angle: float, front: bool) -> void:
+	var a := _turn(hip, angle) * ankle
+	draw_set_transform_matrix(_root)
+	_stick(hip, a, 3.2, WOOD)
 	if front:
-		var band := top.lerp(a, 0.55)
-		var n := (a - top).normalized().orthogonal()
+		var band := hip.lerp(a, 0.55)
+		var n := (a - hip).normalized().orthogonal()
 		draw_line(band - n * 2.4, band + n * 2.4, ROPE, 2.2, true)
-	draw_set_transform_matrix(frame * Transform2D(angle * 0.3, a))
+	draw_set_transform_matrix(_root * Transform2D(angle * 0.3, a))
 	if front:
 		_blade(PackedVector2Array([Vector2(3, -2.0), Vector2(-4, -1.0), Vector2(-11, -0.8),
 				Vector2(-18, -1.8), Vector2(-24, -4.4)]),
@@ -289,15 +322,43 @@ func _draw_leg(hip: Vector2, ankle: Vector2, angle: float, front: bool, grounded
 		draw_line(Vector2(-2.5, 1.4), Vector2(10.5, 1.0), IRON_LIGHT, 0.9, true)
 
 
-func _draw_cloak(outline: PackedVector2Array, shade: PackedVector2Array, folds: Array, sway: float) -> void:
+func _draw_shroud(sway: float) -> void:
 	_use()
-	var shape := outline.duplicate()
-	for i in shape.size():
-		var v := shape[i]
-		if v.y > -26.0:
-			v.x += sway
-			shape[i] = v
-	var smooth := _smooth(shape, true)
+	var tp := floorf(_t * POSE_FPS) / POSE_FPS
+	var body := _smooth(_shroud, false)
+	var shape := body.duplicate()
+	for k in TATTERS.size():
+		var x: float = TATTERS[k][0]
+		var length: float = TATTERS[k][1]
+		var top := -20.0 - (1.5 if k % 2 == 0 else 0.0)
+		var wave := sway * length / 10.0 + sin(tp * 2.3 + k * 1.9) * 0.5
+		shape.append(Vector2(x + 2.2, top))
+		shape.append(Vector2(x + 1.6 + wave * 0.5, top + length * 0.55))
+		shape.append(Vector2(x + 0.4 + wave, top + length))
+		shape.append(Vector2(x - 1.2 + wave * 0.6, top + length * 0.6))
+		shape.append(Vector2(x - 2.0, top))
+	draw_colored_polygon(shape, SHROUD)
+	var dark := _smooth(_shroud_shade, true)
+	draw_colored_polygon(dark, SHROUD_DARK)
+	for fold in _shroud_folds:
+		draw_polyline(_smooth(fold, false), Color(INK, 0.7), 1.0, true)
+	for tear in _tears:
+		var hole := _smooth(tear, true)
+		draw_colored_polygon(hole, SHROUD_DARK)
+		_outline(hole, Color(SHROUD_EDGE, 0.7), 0.6)
+	var rim := body.slice(16, 50)
+	for i in rim.size():
+		rim[i] = rim[i] + Vector2(0.6, 1.0)
+	draw_polyline(rim, Color(SHROUD_EDGE, 0.75), 0.9, true)
+	_outline(shape, INK, 1.1)
+	for i in 6:
+		var a := Vector2(-8.0 + i * 2.6, -94.0 + absf(i - 2.5) * 1.2)
+		draw_line(a, a + Vector2(-2.5 + i * 1.1, -5.0 + absf(i - 2.5)), HAY_DARK, 0.9, true)
+
+
+func _draw_cloak(outline: PackedVector2Array, folds: Array) -> void:
+	_use()
+	var smooth := _smooth(outline, true)
 	var even := smooth.duplicate()
 	var n := even.size()
 	for i in n:
@@ -307,22 +368,17 @@ func _draw_cloak(outline: PackedVector2Array, shade: PackedVector2Array, folds: 
 			v.y += (float((i * 37) % 7) / 6.0) * 4.0
 			smooth[i] = v
 	draw_colored_polygon(smooth, CLOTH)
-	if not shade.is_empty():
-		var dark := _smooth(shade, true)
-		draw_colored_polygon(dark, CLOTH_DARK)
-		_hatch(dark, Color(INK, 0.55), 2.6)
 	for fold in folds:
 		draw_polyline(_smooth(fold, false), Color(INK, 0.55), 0.9, true)
 	for i in 6:
-		var x := -16.0 + i * 8.5 + sway * 1.4
+		var x := -16.0 + i * 8.5
 		var y := _hem_y(smooth, x)
-		var tip := Vector2(x + sway * 0.8 + (i % 2) * 1.5 - 0.7, y + 6.0 + (i * 5) % 5)
+		var tip := Vector2(x + (i % 2) * 1.5 - 0.7, y + 6.0 + (i * 5) % 5)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 1.6, y - 2.0), Vector2(x + 1.6, y - 2.0), tip]), CLOTH)
 		draw_polyline(PackedVector2Array([Vector2(x - 1.6, y - 1.0), tip, Vector2(x + 1.6, y - 1.0)]), INK, 0.6, true)
 	_outline(smooth, INK, 1.1)
-	var collar := Vector2(-8, -87) if outline == _cloak else Vector2(-6, -85)
 	for i in 5:
-		var a := collar + Vector2(i * 3.5, -i * 0.8)
+		var a := Vector2(-6, -85) + Vector2(i * 3.5, -i * 0.8)
 		draw_line(a, a + Vector2(-3.0 + i * 1.5, -4.5 + absf(i - 2.0)), HAY, 0.9, true)
 
 
@@ -336,48 +392,51 @@ static func _hem_y(pts: PackedVector2Array, x: float) -> float:
 
 func _draw_claw(wrist: Vector2, angle: float) -> void:
 	_use(_turn(wrist, angle))
-	_stick(wrist + Vector2(1.0, -4.0), wrist + Vector2(0.5, 2.0), 2.4, WOOD)
-	draw_line(wrist + Vector2(-5.2, 2.2), wrist + Vector2(5.4, 1.6), TINE, 2.0, true)
+	_stick(wrist + Vector2(1.5, -7.0), wrist + Vector2(0.5, 2.0), 2.2, LIMB)
+	draw_line(wrist + Vector2(-5.6, 2.2), wrist + Vector2(5.6, 1.6), TINE, 2.2, true)
 	for i in 4:
-		var x0 := -4.2 + i * 3.0
-		var tine := PackedVector2Array([wrist + Vector2(x0, 2.0), wrist + Vector2(x0 - 0.3, 7.5),
-			wrist + Vector2(x0 - 1.2, 12.0), wrist + Vector2(x0 - 3.0, 15.0), wrist + Vector2(x0 - 5.2, 15.6)])
-		draw_polyline(_smooth(tine, false), TINE, 1.6, true)
+		var x0 := -4.5 + i * 3.0
+		var tine := PackedVector2Array([wrist + Vector2(x0, 2.0), wrist + Vector2(x0 - 0.2, 9.0),
+			wrist + Vector2(x0 - 1.0, 15.5), wrist + Vector2(x0 - 2.8, 20.5), wrist + Vector2(x0 - 5.8, 22.6)])
+		draw_colored_polygon(_taper(_smooth(tine, false), 2.0, 0.3), TINE)
 
 
-func _draw_shovel(top: Vector2, end: Vector2, blade_dir: Vector2) -> void:
-	_use()
-	var h := (end - top).normalized().orthogonal()
-	_stick(top, end, 2.4, WOOD)
-	_stick(top - h * 3.2, top + h * 3.2, 2.0, WOOD)
-	var u := blade_dir.normalized()
-	var v := u.orthogonal()
-	var blade := PackedVector2Array([end + v * 4.2, end + v * 5.6 + u * 4.0, end + v * 5.0 + u * 10.0,
-		end + v * 2.0 + u * 14.0, end + u * 15.5, end - v * 2.0 + u * 14.0, end - v * 5.0 + u * 10.0,
-		end - v * 5.6 + u * 4.0, end - v * 4.2])
-	_shape(blade, IRON, INK, 1.2)
-	draw_line(end + v * 2.6 + u * 4.5, end + v * 3.0 + u * 11.0, IRON_LIGHT, 1.2, true)
-	draw_line(end + v * 4.8 + u * 0.6, end - v * 4.8 + u * 0.6, ROPE, 2.4, true)
+func _draw_talons(wrist: Vector2, angle: float) -> void:
+	_use(_turn(wrist, angle))
+	_stick(wrist + Vector2(-1.5, -9.0), wrist + Vector2(0.5, 2.0), 2.2, LIMB)
+	draw_line(wrist + Vector2(-5.0, 2.4), wrist + Vector2(6.0, 1.6), IRON_DARK, 2.4, true)
+	for i in 4:
+		var x0 := -3.8 + i * 3.0
+		var tine := PackedVector2Array([wrist + Vector2(x0, 2.2), wrist + Vector2(x0 + 0.4, 9.0),
+			wrist + Vector2(x0 + 1.4, 15.5), wrist + Vector2(x0 + 3.4, 20.6), wrist + Vector2(x0 + 6.4, 22.8)])
+		var poly := _taper(_smooth(tine, false), 2.1, 0.3)
+		draw_colored_polygon(poly, IRON_DARK)
+		_outline(poly, INK, 0.7)
+		draw_line(wrist + Vector2(x0 - 0.2, 4.0), wrist + Vector2(x0 + 0.5, 12.0), Color(IRON_LIGHT, 0.55), 0.6, true)
 
 
-func _draw_staff(hand: Vector2, angle: float) -> void:
+func _draw_scythe(hand: Vector2, angle: float) -> void:
 	var swing := _turn(hand, angle)
-	var top := _upper * (swing * Vector2(-28, -66))
-	var bottom := swing * Vector2(-47, -1)
-	draw_set_transform_matrix(_base)
-	_stick(top, bottom, 2.6, WOOD)
-	_stick(top + Vector2(-5.5, -1.5), top + Vector2(5.0, 1.5), 2.4, WOOD)
-	var band := top.lerp(bottom, 0.14)
-	draw_line(band + Vector2(-2.6, -0.7), band + Vector2(2.6, 0.7), ROPE, 2.0, true)
-
-
-func _draw_scythe() -> void:
+	var grip := _upper * hand
+	var bottom := swing * Vector2(-46, -1)
+	var dir := (grip - bottom).normalized()
+	var top := grip + dir * 20.0
 	_use()
-	_stick(Vector2(-4, -86), Vector2(-13, -89), 2.2, WOOD)
-	_blade(PackedVector2Array([Vector2(-11, -91.2), Vector2(-20, -93.2), Vector2(-30, -93.4),
-			Vector2(-39, -91.2), Vector2(-45, -87)]),
-		PackedVector2Array([Vector2(-45, -87), Vector2(-38, -88.6), Vector2(-29, -89.8),
-			Vector2(-20, -89.4), Vector2(-11, -87.2)]))
+	_stick(Vector2(-13, -82), Vector2(-28, -71), 2.1, LIMB)
+	_stick(Vector2(-28, -71), hand + Vector2(1.5, -2.0), 1.9, LIMB)
+	draw_set_transform_matrix(_base)
+	_stick(bottom, top, 2.5, WOOD)
+	var side := dir.orthogonal()
+	_stick(grip + dir * 9.0, grip + dir * 9.0 + side * 5.5, 1.6, WOOD)
+	for i in 3:
+		var f := grip + dir * (1.8 - i * 2.2)
+		draw_line(f - side * 2.6, f + side * 2.4 + dir * 0.6, LIMB, 1.5, true)
+	_blade(PackedVector2Array([top + Vector2(1.5, -1.2), top + Vector2(-9, -4.4), top + Vector2(-19, -5.2),
+			top + Vector2(-28, -3.4), top + Vector2(-34, 0.6), top + Vector2(-36.5, 5.0)]),
+		PackedVector2Array([top + Vector2(-36.5, 5.0), top + Vector2(-31, 0.8), top + Vector2(-24, -0.8),
+			top + Vector2(-16, -0.8), top + Vector2(-8, 0.4), top + Vector2(0.5, 2.6)]))
+	draw_colored_polygon(PackedVector2Array([top + Vector2(-6, -2.2), top + Vector2(-11, -3.1), top + Vector2(-12.5, -1.0),
+		top + Vector2(-8, -0.2)]), Color(RUST, 0.75))
 
 
 func _draw_head(top: Vector2, mount: Vector2, pole: Vector2, tilt: float, hat: bool, glow: float) -> Vector2:
@@ -404,16 +463,17 @@ func _draw_head(top: Vector2, mount: Vector2, pole: Vector2, tilt: float, hat: b
 func _draw_antlers() -> void:
 	var polys: Array = []
 	for c in _antlers.size():
-		var beam: bool = c == 0 or c == 3
+		var beam: bool = c == 0 or c == 4
 		var pts := _smooth(PackedVector2Array(_antlers[c]), false, 4)
-		polys.append(_taper(pts, 3.6 if beam else 2.4, 0.7 if beam else 0.6))
+		polys.append(_taper(pts, 3.6 if beam else 2.4, 0.5 if beam else 0.3))
 	for poly in polys:
-		_outline(poly, INK, 2.4)
+		_outline(poly, INK, 1.4)
 	for poly in polys:
 		draw_colored_polygon(poly, BONE)
-	draw_line(Vector2(-9, -5), Vector2(-14, -11.5), Color(WOOD, 0.55), 1.0, true)
-	draw_line(Vector2(14, -4.8), Vector2(22, -5.8), Color(WOOD, 0.55), 1.0, true)
-	draw_line(Vector2(29.5, -10), Vector2(32, -14.5), Color(WOOD, 0.55), 0.9, true)
+	draw_line(Vector2(-9, -5), Vector2(-14, -11.5), Color(BONE_SHADE, 0.8), 1.0, true)
+	draw_line(Vector2(14, -4.8), Vector2(22, -5.8), Color(BONE_SHADE, 0.8), 1.0, true)
+	draw_line(Vector2(29.5, -10), Vector2(32, -14.5), Color(BONE_SHADE, 0.8), 0.9, true)
+	draw_line(Vector2(-17, -16), Vector2(-20.5, -22), Color(BONE_SHADE, 0.8), 0.9, true)
 
 
 func _draw_skull(glow: float) -> void:
@@ -421,24 +481,33 @@ func _draw_skull(glow: float) -> void:
 	draw_colored_polygon(pts, BONE)
 	draw_colored_polygon(_skull_shade, BONE_SHADE)
 	_hatch(_skull_shade, Color(INK, 0.4), 1.6)
-	draw_polyline(PackedVector2Array([Vector2(-1.5, 1.5), Vector2(-0.6, 4.5), Vector2(-2.2, 7.5), Vector2(-1.4, 10)]), Color(INK, 0.6), 0.6, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(2.2, 19.0), Vector2(4.6, 19.2), Vector2(3.6, 25.0),
+		Vector2(3.0, 31.5), Vector2(2.4, 25.5)]), Color(STAIN, 0.6))
+	draw_colored_polygon(PackedVector2Array([Vector2(-6.4, 16.0), Vector2(-4.8, 16.2), Vector2(-4.6, 21.5),
+		Vector2(-5.4, 24.5)]), Color(STAIN, 0.55))
+	draw_polyline(PackedVector2Array([Vector2(-1.5, 1.5), Vector2(-0.6, 4.5), Vector2(-2.2, 7.5), Vector2(-1.4, 10)]), Color(INK, 0.65), 0.6, true)
 	draw_polyline(PackedVector2Array([Vector2(-1.0, 18), Vector2(0.4, 24), Vector2(-0.2, 29)]), Color(INK, 0.45), 0.6, true)
-	draw_polyline(PackedVector2Array([Vector2(5.5, 3), Vector2(4.2, 6), Vector2(5.2, 8)]), Color(INK, 0.5), 0.5, true)
+	draw_polyline(PackedVector2Array([Vector2(5.5, 3), Vector2(4.2, 6), Vector2(5.2, 8), Vector2(4.4, 9.5)]), Color(INK, 0.55), 0.5, true)
+	draw_polyline(PackedVector2Array([Vector2(2.0, 0.0), Vector2(1.4, 2.6), Vector2(2.4, 4.4)]), Color(INK, 0.5), 0.5, true)
 	_outline(pts, INK, 1.1)
-	_ellipse(Vector2(-5.6, 13.5), Vector2(1.3, 2.8), INK, INK)
-	_ellipse(Vector2(3.4, 14.5), Vector2(3.4, 5.1), INK, INK)
+	draw_polyline(PackedVector2Array([Vector2(-0.4, 8.6), Vector2(3.0, 8.0), Vector2(7.4, 9.4)]), INK, 1.0, true)
+	draw_polyline(PackedVector2Array([Vector2(-8.0, 9.2), Vector2(-5.6, 9.0), Vector2(-3.8, 9.8)]), INK, 0.8, true)
+	_ellipse(Vector2(-5.6, 13.5), Vector2(1.5, 3.0), INK, INK)
+	_ellipse(Vector2(3.4, 14.5), Vector2(3.7, 5.3), INK, INK)
 	if glow > 0.0:
 		var c := Vector2(3.4, 15.2)
 		draw_circle(c, 9.0, Color(ORANGE, 0.08 * glow), true, -1.0, true)
 		draw_circle(c, 4.2, Color(ORANGE, 0.25 * glow), true, -1.0, true)
-		draw_circle(c, 1.9, Color(ORANGE, glow), true, -1.0, true)
-		draw_circle(c, 0.8, Color(EMBER_CORE, glow), true, -1.0, true)
-		draw_circle(Vector2(-5.6, 13.8), 0.9, Color(ORANGE, 0.7 * glow), true, -1.0, true)
-	for i in 4:
-		var y := 22.5 + i * 3.0
-		draw_line(Vector2(4.4 - i * 0.55, y), Vector2(3.2 - i * 0.55, y + 1.2), INK, 0.7, true)
-	draw_line(Vector2(-0.9, 31.5), Vector2(-1.1, 35.5), INK, 0.9, true)
-	draw_line(Vector2(0.9, 31.5), Vector2(1.0, 35.5), INK, 0.9, true)
+		draw_circle(c, 1.7, Color(ORANGE, minf(1.0, 0.45 + glow)), true, -1.0, true)
+		draw_circle(c, 0.75, Color(EMBER_CORE, glow), true, -1.0, true)
+		draw_circle(Vector2(-5.6, 13.8), 0.85, Color(ORANGE, minf(1.0, 0.35 + glow * 0.7)), true, -1.0, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(0.4, 21.0), Vector2(1.5, 25.0), Vector2(0.9, 30.5),
+		Vector2(-0.4, 30.5), Vector2(-0.7, 25.0)]), INK)
+	var jaw := PackedVector2Array()
+	for i in 7:
+		var x := -2.3 + i * 0.75
+		jaw.append(Vector2(x, 33.6 if i % 2 == 0 else 35.4))
+	draw_polyline(jaw, INK, 0.7, true)
 
 
 func _draw_hat() -> void:

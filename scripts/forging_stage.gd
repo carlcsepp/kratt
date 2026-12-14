@@ -1,10 +1,10 @@
 extends Control
 
 const KrattScene = preload("res://scenes/kratt.tscn")
+const STICKS := [preload("res://art/folk/intro/stick_1.png"), preload("res://art/folk/intro/stick_2.png"),
+	preload("res://art/folk/intro/stick_3.png")]
 
-const INK := Color(0.05, 0.04, 0.03)
 const STRAW := Color(0.78, 0.64, 0.36)
-const WOOD := Color(0.4, 0.29, 0.18)
 const DUST := Color(0.46, 0.39, 0.31)
 const BLOOD := Color(0.44, 0.03, 0.03)
 const BLOOD_DARK := Color(0.3, 0.02, 0.02)
@@ -55,6 +55,7 @@ var _sounds: Array[AudioStreamPlayer] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	kratt = KrattScene.instantiate()
 	add_child(kratt)
 	kratt.scale = Vector2(SCALE, SCALE)
@@ -81,6 +82,7 @@ func _layer(layer_name: String, additive: bool) -> Control:
 	var layer := Control.new()
 	layer.name = layer_name
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if additive:
 		var mat := CanvasItemMaterial.new()
 		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -245,15 +247,15 @@ func _skull_pose() -> Array:
 
 func _items() -> Array:
 	return [
-		{"tex": pitchfork, "at": Vector2(440, 656), "turn": -1.52, "size": 1.8},
-		{"tex": sack, "at": Vector2(548, 624), "turn": 0.1, "size": 2.1},
-		{"stick": 82.0, "at": Vector2(628, 668), "turn": 0.12},
+		{"tex": pitchfork, "at": Vector2(440, 656), "turn": -1.52, "length": 153.0},
+		{"tex": sack, "at": Vector2(548, 624), "turn": 0.1, "length": 109.0},
+		{"tex": STICKS[0], "at": Vector2(628, 668), "turn": 0.12, "length": 82.0},
 		{"straw": 0, "at": Vector2(690, 650), "turn": 0.0},
-		{"tex": scythe, "at": Vector2(770, 644), "turn": -1.42, "size": 1.85},
-		{"stick": 66.0, "at": Vector2(722, 676), "turn": -0.3},
-		{"tex": shovel, "at": Vector2(890, 660), "turn": 1.55, "size": 1.85},
+		{"tex": scythe, "at": Vector2(770, 644), "turn": -1.42, "length": 144.0},
+		{"tex": STICKS[1], "at": Vector2(722, 676), "turn": -0.3, "length": 66.0},
+		{"tex": shovel, "at": Vector2(890, 660), "turn": 1.55, "length": 167.0},
 		{"straw": 1, "at": Vector2(580, 680), "turn": 0.4},
-		{"stick": 88.0, "at": Vector2(830, 684), "turn": 2.95},
+		{"tex": STICKS[2], "at": Vector2(830, 684), "turn": 2.95, "length": 88.0},
 	]
 
 
@@ -293,15 +295,11 @@ func _draw() -> void:
 		var tint := _light_tint(state["pos"])
 		tint.a = state["alpha"]
 		draw_set_transform(state["pos"], state["turn"], Vector2.ONE * state["size"])
-		if item.has("tex") and item["tex"] != null:
+		if item.has("tex"):
 			var tex: Texture2D = item["tex"]
-			var size: Vector2 = tex.get_size() * float(item["size"])
-			draw_texture_rect(tex, Rect2(-size * 0.5, size), false, tint)
-		elif item.has("stick"):
-			var half: float = item["stick"] * 0.5
-			draw_line(Vector2(-half, 0), Vector2(half, 0), INK * Color(1, 1, 1, tint.a), 6.0, true)
-			draw_line(Vector2(-half + 1.5, 0), Vector2(half - 1.5, 0), WOOD * tint, 3.6, true)
-			draw_line(Vector2(half * 0.3, 0), Vector2(half * 0.55, -7.0), WOOD * tint, 2.2, true)
+			if tex != null:
+				var size: Vector2 = tex.get_size() * float(item["length"]) / maxf(tex.get_width(), tex.get_height())
+				draw_texture_rect(tex, Rect2(-size * 0.5, size), false, tint)
 		else:
 			for s in 9:
 				var a := -0.5 + s * 0.12 + float(item["straw"]) * 0.3

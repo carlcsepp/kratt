@@ -327,6 +327,7 @@ script = ExtResource("41_map_exit")
 tag_text = "« Into the barn"
 
 [node name="Pitchfork" type="Control" parent="Maps/FarmMap" unique_id=963157904]
+texture_filter = 4
 anchors_preset = 0
 offset_left = 1.0
 offset_top = 220.0
@@ -894,25 +895,14 @@ script = ExtResource("52_ribbon")
 [node name="Title" type="Label" parent="Bottom/DeckPanel" unique_id=1428245398]
 layout_mode = 0
 offset_left = 6.0
-offset_top = 13.0
+offset_top = 14.0
 offset_right = 198.0
-offset_bottom = 41.0
+offset_bottom = 42.0
 theme_override_colors/font_color = Color(0.2, 0.13, 0.07, 1)
 theme_override_font_sizes/font_size = 19
-text = "The Deck"
+text = "Special properties"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="DeckLabel" type="Label" parent="Bottom/DeckPanel" unique_id=1021982127]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 44.0
-offset_right = 190.0
-offset_bottom = 64.0
-theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
-theme_override_font_sizes/font_size = 14
-text = "Draw pile 13 · played 0"
-horizontal_alignment = 1
 
 [node name="Rye" type="Control" parent="Bottom/DeckPanel" unique_id=287721987]
 anchors_preset = 0
@@ -927,8 +917,9 @@ self_modulate = Color(0.2, 0.13, 0.07, 1)
 texture_filter = 4
 layout_mode = 0
 offset_left = 25.0
+offset_top = -14.0
 offset_right = 51.0
-offset_bottom = 26.0
+offset_bottom = 12.0
 mouse_filter = 2
 texture = ExtResource("62_rye")
 expand_mode = 1
@@ -937,9 +928,9 @@ stretch_mode = 5
 [node name="Arrow" type="Label" parent="Bottom/DeckPanel/Rye" unique_id=695651626]
 layout_mode = 0
 offset_left = 53.0
-offset_top = -2.0
+offset_top = -16.0
 offset_right = 73.0
-offset_bottom = 26.0
+offset_bottom = 12.0
 theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
 theme_override_font_sizes/font_size = 18
 text = "»"
@@ -951,8 +942,9 @@ self_modulate = Color(0.2, 0.13, 0.07, 1)
 texture_filter = 4
 layout_mode = 0
 offset_left = 75.0
+offset_top = -14.0
 offset_right = 101.0
-offset_bottom = 26.0
+offset_bottom = 12.0
 mouse_filter = 2
 texture = ExtResource("66_flail")
 expand_mode = 1
@@ -961,9 +953,9 @@ stretch_mode = 5
 [node name="Arrow2" type="Label" parent="Bottom/DeckPanel/Rye" unique_id=317328954]
 layout_mode = 0
 offset_left = 103.0
-offset_top = -2.0
+offset_top = -16.0
 offset_right = 123.0
-offset_bottom = 26.0
+offset_bottom = 12.0
 theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
 theme_override_font_sizes/font_size = 18
 text = "»"
@@ -975,8 +967,9 @@ self_modulate = Color(0.2, 0.13, 0.07, 1)
 texture_filter = 4
 layout_mode = 0
 offset_left = 125.0
+offset_top = -14.0
 offset_right = 151.0
-offset_bottom = 26.0
+offset_bottom = 12.0
 rotation = -0.785398
 pivot_offset = Vector2(13, 13)
 mouse_filter = 2
@@ -986,9 +979,9 @@ stretch_mode = 5
 
 [node name="Text" type="Label" parent="Bottom/DeckPanel/Rye" unique_id=1489192475]
 layout_mode = 0
-offset_top = 27.0
+offset_top = 13.0
 offset_right = 176.0
-offset_bottom = 60.0
+offset_bottom = 46.0
 theme_override_colors/font_color = Color(0.2, 0.13, 0.07, 1)
 theme_override_font_sizes/font_size = 14
 text = "..."
@@ -1008,8 +1001,9 @@ self_modulate = Color(0.2, 0.13, 0.07, 1)
 texture_filter = 4
 layout_mode = 0
 offset_left = 48.0
+offset_top = -18.0
 offset_right = 74.0
-offset_bottom = 26.0
+offset_bottom = 8.0
 mouse_filter = 2
 texture = ExtResource("63_cow")
 expand_mode = 1
@@ -1018,9 +1012,9 @@ stretch_mode = 5
 [node name="Arrow" type="Label" parent="Bottom/DeckPanel/Cows" unique_id=2041887999]
 layout_mode = 0
 offset_left = 76.0
-offset_top = -2.0
+offset_top = -20.0
 offset_right = 100.0
-offset_bottom = 26.0
+offset_bottom = 8.0
 theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
 theme_override_font_sizes/font_size = 18
 text = "»"
@@ -1032,8 +1026,9 @@ self_modulate = Color(0.2, 0.13, 0.07, 1)
 texture_filter = 4
 layout_mode = 0
 offset_left = 102.0
+offset_top = -18.0
 offset_right = 128.0
-offset_bottom = 26.0
+offset_bottom = 8.0
 mouse_filter = 2
 texture = ExtResource("64_pail")
 expand_mode = 1
@@ -1041,9 +1036,9 @@ stretch_mode = 5
 
 [node name="Text" type="Label" parent="Bottom/DeckPanel/Cows" unique_id=1790557329]
 layout_mode = 0
-offset_top = 27.0
+offset_top = 9.0
 offset_right = 176.0
-offset_bottom = 60.0
+offset_bottom = 42.0
 theme_override_colors/font_color = Color(0.2, 0.13, 0.07, 1)
 theme_override_font_sizes/font_size = 14
 text = "..."
@@ -1053,12 +1048,13 @@ autowrap_mode = 3
 [node name="HintLabel" type="Label" parent="Bottom/DeckPanel" unique_id=43215236]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 198.0
+offset_top = 172.0
 offset_right = 190.0
-offset_bottom = 218.0
+offset_bottom = 209.0
 theme_override_colors/font_color = Color(0.42, 0.32, 0.21, 1)
 theme_override_font_sizes/font_size = 13
-text = "Hold Shift to speed up"
+text = "Hold Shift to speed up 
+in-game time"
 horizontal_alignment = 1
 
 [node name="Dialogue" type="Panel" parent="." unique_id=1023550533]

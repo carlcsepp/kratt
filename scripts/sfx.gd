@@ -143,8 +143,8 @@ func _make_buses() -> void:
 func _bus(bus_name: String, send: String) -> int:
 	var index := AudioServer.get_bus_index(bus_name)
 	if index < 0:
-		AudioServer.add_bus()
-		index = AudioServer.bus_count - 1
+		index = AudioServer.bus_count
+		AudioServer.bus_count = index + 1
 		AudioServer.set_bus_name(index, bus_name)
 		AudioServer.set_bus_send(index, send)
 	return index
